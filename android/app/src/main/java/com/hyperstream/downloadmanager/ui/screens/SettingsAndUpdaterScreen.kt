@@ -276,7 +276,7 @@ fun SettingsAndUpdaterScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Choose your default download directory and whether HyperBH automatically creates category subfolders (Video, Programs, Music, etc.).",
+                        text = localize("Choose your default download directory and whether HyperBH automatically creates category subfolders (Video, Programs, Music, etc.)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -387,7 +387,7 @@ fun SettingsAndUpdaterScreen(
                                     onClick = { requestAllFilesAccess(context) },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
                                 ) {
-                                    Text("Grant Access", color = Color.Black)
+                                    Text(localize("Grant Access"), color = Color.Black)
                                 }
                             }
                         }
@@ -412,7 +412,7 @@ fun SettingsAndUpdaterScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Prevents Android (Xiaomi, Samsung, Oppo, Vivo) from pausing or killing 128-thread downloads when the screen is off.",
+                                text = localize("Prevents Android (Xiaomi, Samsung, Oppo, Vivo) from pausing or killing 128-thread downloads when the screen is off."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -463,7 +463,7 @@ fun SettingsAndUpdaterScreen(
                                         }
                                     }
                                 ) {
-                                    Text("Manage")
+                                    Text(localize("Manage"))
                                 }
                             }
                         }
@@ -533,7 +533,7 @@ fun SettingsAndUpdaterScreen(
                                     strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
-                                Text(" Checking...", modifier = Modifier.padding(start = 8.dp))
+                                Text(localize(" Checking..."), modifier = Modifier.padding(start = 8.dp))
                             } else {
                                 Text(localize("Check for Updates"))
                             }
@@ -544,7 +544,7 @@ fun SettingsAndUpdaterScreen(
                     when (val res = updateResult) {
                         is UpdateCheckResult.Checking -> {
                             Text(
-                                text = "Connecting to GitHub Releases API...",
+                                text = localize("Connecting to GitHub Releases API..."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -634,12 +634,12 @@ fun SettingsAndUpdaterScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Shizuku Enhanced Mode (Optional • uid=2000)",
+                                text = localize("Shizuku Enhanced Mode (Optional • uid=2000)"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "1-tap Doze exemption, silent APK install (`pm install -r`), `/Android/data` access, and native helper execution.",
+                                text = localize("1-tap Doze exemption, silent APK install (`pm install -r`), `/Android/data` access, and native helper execution."),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
