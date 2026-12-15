@@ -40,7 +40,7 @@ fun QueuesAndSchedulerScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "While any queue has active or queued transfers, HyperStreamDownloadService holds PARTIAL_WAKE_LOCK + WIFI_MODE_FULL_HIGH_PERF so Android never suspends multi-gigabyte overnight transfers.",
+                        text = "While any queue has active or queued transfers, HyperBH download service holds PARTIAL_WAKE_LOCK + WIFI_MODE_FULL_HIGH_PERF so Android never suspends multi-gigabyte overnight transfers.",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
