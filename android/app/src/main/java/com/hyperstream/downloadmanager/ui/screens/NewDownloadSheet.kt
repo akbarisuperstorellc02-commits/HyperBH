@@ -79,7 +79,7 @@ data class ProbedLinkMetadata(
 fun NewDownloadSheet(
     defaultConnections: Int,
     defaultCategory: String,
-    defaultDownloadDir: String = "/storage/emulated/0/Download/HyperStream",
+    defaultDownloadDir: String = "/storage/emulated/0/Download/HyperBH",
     useCategoryFolders: Boolean = true,
     initialRequest: com.hyperstream.downloadmanager.browser.ExternalDownloadRequest? = null,
     onDismiss: () -> Unit,
@@ -191,7 +191,7 @@ fun NewDownloadSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Paste a link — HyperStream checks the file size and type",
+                        text = "Paste a link — HyperBH checks the file size and type",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
