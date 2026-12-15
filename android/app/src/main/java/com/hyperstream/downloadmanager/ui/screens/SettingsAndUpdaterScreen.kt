@@ -230,10 +230,7 @@ fun SettingsAndUpdaterScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val languages = listOf("fa-AF" to "دری", "ps" to "پښتو", "fa" to "فارسی", "en" to "English", "ar" to "العربية")
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         languages.forEach { (code, label) ->
                             FilterChip(
                                 selected = s.localeCode == code,
