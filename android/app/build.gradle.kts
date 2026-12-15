@@ -115,3 +115,16 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
+
+
+// Use the owner-provided HyperBH artwork committed at the repository root.
+val hyperBhIconResDir = layout.buildDirectory.dir("generated/hyperbh-res")
+android.sourceSets.getByName("main").res.srcDir(hyperBhIconResDir)
+val prepareHyperBhLauncherIcon by tasks.registering(Copy::class) {
+    from(rootProject.file("../12adf44ca2adbfa5f7887a8303394494d1e19a777f745a50345b381b5ad3cd0d.png"))
+    into(hyperBhIconResDir.map { it.dir("drawable-nodpi") })
+    rename { "hyperbh_icon.png" }
+}
+tasks.named("preBuild").configure {
+    dependsOn(prepareHyperBhLauncherIcon)
+}
