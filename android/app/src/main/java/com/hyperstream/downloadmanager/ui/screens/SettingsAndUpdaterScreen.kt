@@ -743,16 +743,50 @@ fun SettingsAndUpdaterScreen(
             }
         }
 
+        // HyperBH Support Contact
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = HyperStreamCredits.HEADLINE,
+                        text = "HyperBH Support",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Contact: ${HyperStreamCredits.CREATOR_EMAIL}",
+                        text = "+93795491191",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/93795491191"))
+                                )
+                            }.onFailure {
+                                Toast.makeText(context, "Unable to open WhatsApp", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
+                        Text("Contact HyperBH Support on WhatsApp")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = HyperBHCredits.HEADLINE,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Contact: ${HyperBHCredits.CREATOR_EMAIL}",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(onClick = onOpenCredits) {
