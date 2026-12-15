@@ -203,6 +203,49 @@ fun SettingsAndUpdaterScreen(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // HyperBH application language selector
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = when (s.localeCode) {
+                            "fa-AF" -> "زبان برنامه"
+                            "ps" -> "د پروګرام ژبه"
+                            "fa" -> "زبان برنامه"
+                            "ar" -> "لغة التطبيق"
+                            else -> "App Language"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = when (s.localeCode) {
+                            "fa-AF" -> "زبان مورد نظر را انتخاب کنید؛ تغییرات فوراً اعمال و ذخیره می‌شود."
+                            "ps" -> "خپله ژبه وټاکئ؛ بدلون سمدستي خوندي کېږي."
+                            "fa" -> "زبان مورد نظر را انتخاب کنید؛ تغییرات فوراً اعمال و ذخیره می‌شود."
+                            "ar" -> "اختر لغتك؛ سيتم تطبيق التغيير وحفظه فوراً."
+                            else -> "Choose your language. The selection is saved immediately."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val languages = listOf("fa-AF" to "دری", "ps" to "پښتو", "fa" to "فارسی", "en" to "English", "ar" to "العربية")
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        languages.forEach { (code, label) ->
+                            FilterChip(
+                                selected = s.localeCode == code,
+                                onClick = { onUpdateSettings { it.copy(localeCode = code) } },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. 128-Thread Engine & Speed Limiter
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
