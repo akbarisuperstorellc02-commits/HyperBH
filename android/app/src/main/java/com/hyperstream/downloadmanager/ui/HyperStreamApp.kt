@@ -1,6 +1,7 @@
 package com.hyperstream.downloadmanager.ui
 
 import com.hyperstream.downloadmanager.ui.screens.LocalHyperBHLocale
+import com.hyperstream.downloadmanager.ui.screens.localize
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -225,7 +226,7 @@ fun HyperBHAppContent(
                         Column {
                             Text("HyperBH", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                             Text(
-                                text = "128-Thread Download Manager",
+                                text = localize("128-Thread Download Manager"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
