@@ -112,7 +112,7 @@ fun ProgressInspectorSheet(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Paste a fresh link or open the source page in the built-in browser — tap Download on the page and HyperStream will catch the new URL and resume from ${(item.progressFraction * 100).toInt()}%.",
+                        text = "Paste a fresh link or open the source page in the built-in browser — tap Download on the page and HyperBH will catch the new URL and resume from ${(item.progressFraction * 100).toInt()}%.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
