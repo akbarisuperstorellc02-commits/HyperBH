@@ -214,7 +214,7 @@ fun NotificationsScreen(
                                     fontSize = 12.sp
                                 )
                                 Text(
-                                    text = "Allow system notifications to see live download progress in your phone's top bar.",
+                                    text = localize("Allow system notifications to see live download progress in your phone's top bar."),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -266,7 +266,7 @@ fun NotificationsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(" Pause All (${activeDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(localize("Pause All") + " (${activeDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                         OutlinedButton(
                             onClick = {
@@ -279,7 +279,7 @@ fun NotificationsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(" Resume All (${pausedOrFailedDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(localize("Resume All") + " (${pausedOrFailedDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -370,7 +370,7 @@ fun NotificationsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Start any download to watch real-time 128-thread A2UI progress cards here and in your Android notification shade.",
+                            text = localize("Start any download to watch real-time 128-thread A2UI progress cards here and in your Android notification shade."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
