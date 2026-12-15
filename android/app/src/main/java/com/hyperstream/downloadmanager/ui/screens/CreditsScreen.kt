@@ -82,13 +82,13 @@ fun CreditsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Bolt,
-                            contentDescription = "HyperStream Icon",
+                            contentDescription = "HyperBH Icon",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(44.dp)
                         )
                     }
                     Text(
-                        text = "HyperStream Download Manager",
+                        text = "HyperBH Download Manager",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -113,7 +113,7 @@ fun CreditsScreen(
                             onClick = {
                                 runCatching {
                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(HyperStreamCredits.mailtoUri())).apply {
-                                        putExtra(Intent.EXTRA_SUBJECT, "HyperStream Download Manager Feedback")
+                                        putExtra(Intent.EXTRA_SUBJECT, "HyperBH Download Manager Feedback")
                                     }
                                     context.startActivity(intent)
                                 }
