@@ -183,7 +183,7 @@ fun SettingsAndUpdaterScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
                     Toast.makeText(
                         context,
-                        "Please grant 'All files access' so HyperStream can save downloads to $resolved",
+                        "Please grant 'All files access' so HyperBH can save downloads to $resolved",
                         Toast.LENGTH_LONG
                     ).show()
                     requestAllFilesAccess(context)
@@ -276,7 +276,7 @@ fun SettingsAndUpdaterScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Choose your default download directory and whether HyperStream automatically creates category subfolders (Video, Programs, Music, etc.).",
+                        text = "Choose your default download directory and whether HyperBH automatically creates category subfolders (Video, Programs, Music, etc.).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -305,7 +305,7 @@ fun SettingsAndUpdaterScreen(
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
                                         Toast.makeText(
                                             context,
-                                            "Please grant 'All files access' so HyperStream can save downloads to $trimmed",
+                                            "Please grant 'All files access' so HyperBH can save downloads to $trimmed",
                                             Toast.LENGTH_LONG
                                         ).show()
                                         requestAllFilesAccess(context)
@@ -318,7 +318,7 @@ fun SettingsAndUpdaterScreen(
                         }
                         OutlinedButton(
                             onClick = {
-                                val def = "/storage/emulated/0/Download/HyperStream"
+                                val def = "/storage/emulated/0/Download/HyperBH"
                                 customDirInput = def
                                 onUpdateSettings { it.copy(defaultDownloadDir = def) }
                             }
@@ -373,7 +373,7 @@ fun SettingsAndUpdaterScreen(
                                 )
                                 Text(
                                     text = if (allFilesAccessGranted) {
-                                        "HyperStream has full write access to save in any internal storage or SD card folder."
+                                        "HyperBH has full write access to save in any internal storage or SD card folder."
                                     } else {
                                         "Android requires 'All files access' permission to save files into custom folders (like ${s.defaultDownloadDir})."
                                     },
@@ -437,7 +437,7 @@ fun SettingsAndUpdaterScreen(
                                 )
                                 Text(
                                     text = if (batteryUnrestricted) {
-                                        "HyperStream is exempted from Doze & background battery restrictions."
+                                        "HyperBH is exempted from Doze & background battery restrictions."
                                     } else {
                                         "Downloads may pause in the background. Tap Disable to allow unrestricted transfers."
                                     },
@@ -678,7 +678,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Themes, 86 Languages (RTL Ready), Debrid & Network Security",
+                        text = "Themes, Network & Security",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -692,7 +692,7 @@ fun SettingsAndUpdaterScreen(
                         }
                     }
                     Text(
-                        text = "Active Locale: ${s.localeCode.uppercase()} (86 upstream TSV catalogs bundled, including RTL Arabic/Hebrew/Persian/Urdu) • DNS: ${s.dnsMode} (${s.customDnsServer}) • Remote Control HTTPS Port: ${s.remoteControlPort}",
+                        text = "App language: ${s.localeCode.uppercase()} • DNS: ${s.dnsMode} (${s.customDnsServer}) • Remote Control HTTPS Port: ${s.remoteControlPort}",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -709,10 +709,10 @@ fun SettingsAndUpdaterScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "HyperStream supports browser handoff with filename, User-Agent, Referer, and Cookie headers:\n" +
-                            "• Vivaldi: Settings → Web Pages → Downloads → External Download Manager → HyperStream\n" +
-                            "• Quetta / Firefox / Opera: Enable External Downloader in browser download settings and choose HyperStream\n" +
-                            "• Any browser: Tap Share → Download with HyperStream or copy a download URL to auto-probe on '+'",
+                        text = "HyperBH supports browser handoff with filename, User-Agent, Referer, and Cookie headers:\n" +
+                            "• Vivaldi: Settings → Web Pages → Downloads → External Download Manager → HyperBH\n" +
+                            "• Quetta / Firefox / Opera: Enable External Downloader in browser download settings and choose HyperBH\n" +
+                            "• Any browser: Tap Share → Download with HyperBH or copy a download URL to auto-probe on '+'",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(
@@ -747,12 +747,12 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = HyperStreamCredits.HEADLINE,
+                        text = HyperBHCredits.HEADLINE,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Contact: ${HyperStreamCredits.CREATOR_EMAIL}",
+                        text = "Contact: ${HyperBHCredits.CREATOR_EMAIL}",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(onClick = onOpenCredits) {
