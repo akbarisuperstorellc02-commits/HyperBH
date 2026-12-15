@@ -52,13 +52,15 @@ fun GrabberScreen(
     val language = localeCode.lowercase()
     fun tr(en: String, faAf: String, ps: String, fa: String, ar: String): String = when (language) {
         "fa-af" -> faAf
-        "ps" -> ps
+        "ps", "ps-af" -> ps
         "fa" -> fa
         "ar" -> ar
         else -> en
     }
     var videoPageUrl by remember { mutableStateOf("") }
-    var batchPattern by remember { mutableStateOf("https://mirror.example.org/part[01-10].rar") }
+    var batchLinksText by remember { mutableStateOf("") }
+    var showBatchPanel by remember { mutableStateOf(false) }
+    var batchStatus by remember { mutableStateOf<String?>(null) }
     var showEmbeddedBrowser by remember { mutableStateOf(false) }
     var isUpdatingExtractors by remember { mutableStateOf(false) }
     var extractorStatus by remember { mutableStateOf<String?>(null) }
@@ -206,40 +208,62 @@ fun GrabberScreen(
 
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = tr("Batch Pattern Generator & Click'n'Load 2", "ساخت الگوی دانلود گروهی و Click'n'Load 2", "د ډله‌ییز ډاونلوډ بڼې جوړوونکی او Click'n'Load 2", "إنشاء نمط التنزيل الجماعي وClick'n'Load 2", "منشئ أنماط التنزيل الجماعي وClick'n'Load 2"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = tr(
-                            "Expand numeric [01-10] or alphabetic ranges, or receive Click'n'Load 2 packages on 127.0.0.1:9666.",
-                            "بازه‌های عددی مانند [01-10] یا حروفی را گسترش دهید، یا بسته‌های Click'n'Load 2 را در نشانی 127.0.0.1:9666 دریافت کنید.",
-                            "شمېرنیزې [01-10] یا الفبايي لړۍ پراخې کړئ، یا د Click'n'Load 2 کڅوړې په 127.0.0.1:9666 ترلاسه کړئ.",
-                            "بازه‌های عددی مانند [01-10] یا حروفی را گسترش دهید، یا بسته‌های Click'n'Load 2 را در نشانی 127.0.0.1:9666 دریافت کنید.",
-                            "وسّع النطاقات الرقمية مثل [01-10] أو الأبجدية، أو استقبل حزم Click'n'Load 2 على 127.0.0.1:9666."
-                        ),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = batchPattern,
-                        onValueChange = { batchPattern = it },
-                        label = { Text(tr("Batch URL Pattern", "الگوی پیوندهای گروهی", "د ډله‌ییزو لینکونو بڼه", "نمط روابط الدفعة", "نمط روابط الدفعة")) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            onQueueUrls(
-                                (1..5).map { idx ->
-                                    batchPattern.replace("[01-10]", String.format("%02d", idx))
-                                }
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("Batch download", "دانلود گروهی", "ډله‌ییز ډاونلوډ", "دانلود گروهی", "التنزيل الجماعي"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = tr("Add several links at once", "چند پیوند را یک‌جا اضافه کنید", "څو لینکونه یوځای اضافه کړئ", "چند پیوند را یک‌جا اضافه کنید", "أضف عدة روابط دفعة واحدة"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(tr("Queue Batch Links", "افزودن پیوندها به صف", "لینکونه کتار ته اضافه کول", "إضافة الروابط إلى قائمة الانتظار", "إضافة الروابط إلى قائمة الانتظار"))
+                        OutlinedButton(onClick = { showBatchPanel = !showBatchPanel }) {
+                            Text(if (showBatchPanel) tr("Close", "بستن", "تړل", "بستن", "إغلاق") else tr("Open", "باز کردن", "پرانیستل", "باز کردن", "فتح"))
+                        }
+                    }
+                    if (showBatchPanel) {
+                        OutlinedTextField(
+                            value = batchLinksText,
+                            onValueChange = { batchLinksText = it; batchStatus = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            maxLines = 5,
+                            label = { Text(tr("One URL per line", "هر پیوند در یک خط", "په هره کرښه کې یو لینک", "هر پیوند در یک خط", "رابط واحد في كل سطر")) },
+                            placeholder = { Text("https://example.com/file1.zip\nhttps://example.com/file2.zip") }
+                        )
+                        Button(
+                            onClick = {
+                                val entries = batchLinksText.lines()
+                                    .map { it.trim() }
+                                    .filter { it.isNotBlank() }
+                                    .distinct()
+                                val valid = entries.filter {
+                                    it.startsWith("https://", true) || it.startsWith("http://", true) || it.startsWith("magnet:", true)
+                                }
+                                if (valid.isEmpty()) {
+                                    batchStatus = tr("Enter at least one valid link.", "حداقل یک پیوند معتبر وارد کنید.", "لږ تر لږه یو سم لینک ولیکئ.", "حداقل یک پیوند معتبر وارد کنید.", "أدخل رابطاً صالحاً واحداً على الأقل.")
+                                } else {
+                                    onQueueUrls(valid)
+                                    batchStatus = tr("${valid.size} links added to the download queue.", "${valid.size} پیوند به صف دانلود اضافه شد.", "${valid.size} لینکونه د ډاونلوډ کتار ته زیات شول.", "${valid.size} پیوند به صف دانلود اضافه شد.", "تمت إضافة ${valid.size} روابط إلى قائمة التنزيل.")
+                                    batchLinksText = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr("Add to download queue", "افزودن به صف دانلود", "ډاونلوډ کتار ته اضافه کول", "افزودن به صف دانلود", "أضف إلى قائمة التنزيل"))
+                        }
+                        batchStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
