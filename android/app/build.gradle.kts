@@ -32,8 +32,8 @@ android {
         applicationId = "com.hyperstream.downloadmanager"
         minSdk = 28
         targetSdk = 35
-        versionCode = 65
-        versionName = "0.6.5"
+        versionCode = 66
+        versionName = "1.0"
         buildConfigField("String", "UPSTREAM_COMMIT", "\"$upstreamCommitSha\"")
         ndk {
             abiFilters += listOf("arm64-v8a")
