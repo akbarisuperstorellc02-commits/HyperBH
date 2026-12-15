@@ -82,7 +82,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun HyperStreamApp(
+fun HyperBHApp(
     repository: MdmRepository = remember { MdmRepository.shared }
 ) {
     val state by repository.uiState.collectAsState()
@@ -92,7 +92,7 @@ fun HyperStreamApp(
         ShizukuManager(enabled = state.settings.shizukuEnabled)
     }
 
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = state,
         repository = repository,
         pendingSharedUrl = pendingUrl,
@@ -128,7 +128,7 @@ fun HyperStreamApp(
             }
         },
         onSilentSelfUpdate = {
-            val apkPath = "/storage/emulated/0/Download/HyperStream-v${state.settings.upstreamVersion}-arm64.apk"
+            val apkPath = "/storage/emulated/0/Download/HyperBH-v${state.settings.upstreamVersion}-arm64.apk"
             when (val res = shizukuManager.silentInstallApk(apkPath)) {
                 is ShizukuResult.Success -> "Shizuku: Installed $apkPath (${res.output})"
                 is ShizukuResult.Unavailable -> "Shizuku unavailable: ${res.reason}"
@@ -140,7 +140,7 @@ fun HyperStreamApp(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HyperStreamAppContent(
+fun HyperBHAppContent(
     state: MdmUiState,
     repository: MdmRepository = remember { MdmRepository.shared },
     initialTab: Int = 0,
@@ -199,7 +199,7 @@ fun HyperStreamAppContent(
         }
     }
 
-    // When a link is shared into HyperStream from another app, open the smart format sheet
+    // When a link is shared into HyperBH from another app, open the smart format sheet
     val sheetUrl = pendingSharedUrl ?: activePickerUrl
 
     val localeCode = state.settings.localeCode
@@ -220,7 +220,7 @@ fun HyperStreamAppContent(
                     ),
                     title = {
                         Column {
-                            Text("HyperStream", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                            Text("HyperBH", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                             Text(
                                 text = "128-Thread Download Manager",
                                 style = MaterialTheme.typography.labelSmall,
@@ -562,7 +562,7 @@ fun HyperStreamAppContent(
                     )
                 }
 
-                // In-App Update Dialog: downloads, verifies and installs the APK inside HyperStream
+                // In-App Update Dialog: downloads, verifies and installs the APK inside HyperBH
                 if (showUpdateDialog && availableUpdate != null) {
                     com.hyperstream.downloadmanager.ui.screens.UpdateDialog(
                         update = availableUpdate!!,
