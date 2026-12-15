@@ -5,7 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.ui.HyperStreamAppContent
 import com.hyperstream.downloadmanager.ui.screens.ProgressInspectorSheet
-import com.hyperstream.downloadmanager.ui.theme.HyperStreamTheme
+import com.hyperstream.downloadmanager.ui.theme.HyperBHTheme
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "1. Main Downloads (128 Threads)")
 @Composable
@@ -20,7 +20,7 @@ fun MainDownloadsDashboardPreview() {
 @Composable
 fun ProgressInspector128ThreadsPreview() {
     val sample = MdmRepository.sampleInitialState().downloads.first()
-    HyperStreamTheme(themeId = "classic", darkModePref = "dark") {
+    HyperBHTheme(themeId = "classic", darkModePref = "dark") {
         ProgressInspectorSheet(
             item = sample,
             onDismiss = {},
