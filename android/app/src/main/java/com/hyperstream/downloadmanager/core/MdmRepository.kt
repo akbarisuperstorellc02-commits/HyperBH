@@ -1,5 +1,6 @@
 package com.hyperstream.downloadmanager.core
 
+import android.content.Context
 import com.hyperstream.downloadmanager.browser.ExternalDownloadRequest
 import com.hyperstream.downloadmanager.browser.YouTubeWebViewExtractor
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +24,8 @@ class MdmRepository(
     private val dataDir: String = "/storage/emulated/0/Download/HyperBH/.data",
     private val downloadsDir: String = "/storage/emulated/0/Download/HyperBH",
     private val autoPoll: Boolean = true,
-    initialState: MdmUiState = MdmUiState()
+    initialState: MdmUiState = MdmUiState(),
+    private val persistLocaleCode: (String) -> Unit = {}
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -79,12 +81,14 @@ class MdmRepository(
             val effectiveSettings = if (currentSettings.themeId.isNotBlank() && currentSettings.themeId != "classic") {
                 parsed.settings.copy(
                     themeId = currentSettings.themeId,
-                    darkMode = currentSettings.darkMode
+                    darkMode = currentSettings.darkMode,
+                    localeCode = currentSettings.localeCode
                 )
             } else {
                 parsed.settings.copy(
                     themeId = "obsidian",
-                    darkMode = "dark"
+                    darkMode = "dark",
+                    localeCode = currentSettings.localeCode
                 )
             }
             _uiState.value = parsed.copy(settings = effectiveSettings)
@@ -249,6 +253,7 @@ class MdmRepository(
             val next = transform(state.settings).let {
                 it.copy(maxConnections = it.maxConnections.coerceIn(1, 128))
             }
+            if (next.localeCode != state.settings.localeCode) persistLocaleCode(next.localeCode)
             MdmNative.safeExecuteCommand(
                 """{"op":"update_settings","max_connections":${next.maxConnections},"min_split_kb":${next.minSplitKb},"speed_limit_kbps":${next.speedLimitKbps},"default_download_dir":${quote(next.defaultDownloadDir)},"use_category_folders":${next.useCategoryFolders},"dns_mode":${quote(next.dnsMode)},"custom_dns_server":${quote(next.customDnsServer)},"proxy_url":${quote(next.proxyUrl)},"vpn_interface_lock":${quote(next.vpnInterfaceLock)},"vpn_kill_switch":${next.vpnKillSwitch},"shizuku_enabled":${next.shizukuEnabled},"shizuku_auto_install_apk":${next.shizukuAutoInstallApk},"shizuku_doze_whitelist":${next.shizukuDozeWhitelist},"clipboard_monitor":${next.clipboardMonitor},"browser_catch_enabled":${next.browserCatchEnabled},"cnl2_enabled":${next.cnl2Enabled},"remote_control_enabled":${next.remoteControlEnabled},"remote_control_port":${next.remoteControlPort},"update_channel":${quote(next.updateChannel)},"theme_id":${quote(next.themeId)},"dark_mode":${quote(next.darkMode)},"locale_code":${quote(next.localeCode)}}"""
             )
@@ -269,8 +274,22 @@ class MdmRepository(
             }
 
         /** Same instance, keyed on the app's private data folder (`files/hyperstream_data`). */
-        fun forContext(context: android.content.Context): MdmRepository =
-            getOrCreate(context.filesDir.resolve("hyperstream_data").absolutePath)
+        fun forContext(context: Context): MdmRepository {
+            instance?.let { return it }
+            return synchronized(this) {
+                instance ?: run {
+                    val preferences = context.getSharedPreferences("hyperbh_preferences", Context.MODE_PRIVATE)
+                    val savedLocale = preferences.getString("locale_code", "en") ?: "en"
+                    MdmRepository(
+                        dataDir = context.filesDir.resolve("hyperstream_data").absolutePath,
+                        initialState = MdmUiState(settings = SettingsUi(localeCode = savedLocale)),
+                        persistLocaleCode = { code ->
+                            preferences.edit().putString("locale_code", code).apply()
+                        }
+                    ).also { instance = it }
+                }
+            }
+        }
 
         /** The shared repository if the app already created it; otherwise a default-path instance. */
         val shared: MdmRepository
