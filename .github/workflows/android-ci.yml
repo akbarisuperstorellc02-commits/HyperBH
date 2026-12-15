@@ -49,7 +49,7 @@ jobs:
         run: |
           gradle -p android :app:testDebugUnitTest :app:assembleRelease
 
-      - name: Upload Signed APK Artifact
+      - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: HyperBH-arm64-apk
