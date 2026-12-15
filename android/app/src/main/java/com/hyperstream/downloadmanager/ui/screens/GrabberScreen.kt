@@ -46,8 +46,17 @@ fun GrabberScreen(
     repository: MdmRepository,
     onOpenFormatPicker: (url: String) -> Unit,
     onQueueUrls: (List<String>) -> Unit,
+    localeCode: String = "en",
     modifier: Modifier = Modifier
 ) {
+    val language = localeCode.lowercase()
+    fun tr(en: String, faAf: String, ps: String, fa: String, ar: String): String = when (language) {
+        "fa-af" -> faAf
+        "ps" -> ps
+        "fa" -> fa
+        "ar" -> ar
+        else -> en
+    }
     var videoPageUrl by remember { mutableStateOf("") }
     var batchPattern by remember { mutableStateOf("https://mirror.example.org/part[01-10].rar") }
     var showEmbeddedBrowser by remember { mutableStateOf(false) }
@@ -73,7 +82,7 @@ fun GrabberScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Universal Media Grabber",
+                            text = tr("Universal Media Grabber", "دریافت‌کننده رسانه", "د رسنیو ترلاسه کوونکی", "دریافت‌کننده رسانه", "أداة تنزيل الوسائط"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -85,9 +94,9 @@ fun GrabberScreen(
                                     scope.launch {
                                         try {
                                             val ver = repository.updateExtractors()
-                                            extractorStatus = "Extractors updated (v$ver)"
+                                            extractorStatus = tr("Extractors updated (v$ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "استخراجوونکي تازه شول (نسخه $ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "تم تحديث أدوات الاستخراج (الإصدار $ver)")
                                         } catch (e: Exception) {
-                                            extractorStatus = "Update failed: ${e.message}"
+                                            extractorStatus = tr("Update failed: ${e.message}", "به‌روزرسانی ناموفق بود: ${e.message}", "تازه کول ناکام شول: ${e.message}", "به‌روزرسانی ناموفق بود: ${e.message}", "فشل التحديث: ${e.message}")
                                         } finally {
                                             isUpdatingExtractors = false
                                         }
@@ -102,7 +111,7 @@ fun GrabberScreen(
                                 Icon(Icons.Default.Update, contentDescription = null, modifier = Modifier.height(16.dp))
                             }
                             Spacer(Modifier.width(4.dp))
-                            Text("Update Extractors")
+                            Text(tr("Update Extractors", "به‌روزرسانی استخراج‌کننده‌ها", "استخراجوونکي تازه کول", "به‌روزرسانی استخراج‌کننده‌ها", "تحديث أدوات الاستخراج"))
                         }
                     }
 
@@ -130,7 +139,7 @@ fun GrabberScreen(
                     OutlinedTextField(
                         value = videoPageUrl,
                         onValueChange = { videoPageUrl = it },
-                        label = { Text("Paste Video or Social Media Link") },
+                        label = { Text(tr("Paste Video or Social Media Link", "پیوند ویدیو یا شبکه اجتماعی را وارد کنید", "د ویډیو یا ټولنیزې رسنۍ لینک ولیکئ", "پیوند ویدیو یا شبکه اجتماعی را وارد کنید", "ألصق رابط الفيديو أو التواصل الاجتماعي")) },
                         placeholder = { Text("https://youtube.com/watch?v=... or tiktok.com/...") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -152,7 +161,7 @@ fun GrabberScreen(
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Analyze & Choose Quality", fontWeight = FontWeight.Bold)
+                            Text(tr("Analyze & Choose Quality", "تحلیل و انتخاب کیفیت", "شننه او د کیفیت ټاکل", "تحلیل و انتخاب کیفیت", "تحليل واختيار الجودة"), fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
@@ -161,7 +170,7 @@ fun GrabberScreen(
                         ) {
                             Icon(Icons.Default.Language, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            Text(if (showEmbeddedBrowser) "Hide Browser" else "Browser")
+                            Text(if (showEmbeddedBrowser) tr("Hide Browser", "بستن مرورگر", "لټونګر پټول", "إخفاء المتصفح", "إخفاء المتصفح") else tr("Browser", "مرورگر", "لټونګر", "المتصفح", "المتصفح"))
                         }
                     }
 
@@ -187,7 +196,7 @@ fun GrabberScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Batch Pattern Generator & Click'n'Load 2",
+                        text = tr("Batch Pattern Generator & Click'n'Load 2", "ساخت الگوی دانلود گروهی و Click'n'Load 2", "د ډله‌ییز ډاونلوډ بڼې جوړوونکی او Click'n'Load 2", "إنشاء نمط التنزيل الجماعي وClick'n'Load 2", "منشئ أنماط التنزيل الجماعي وClick'n'Load 2"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -198,7 +207,7 @@ fun GrabberScreen(
                     OutlinedTextField(
                         value = batchPattern,
                         onValueChange = { batchPattern = it },
-                        label = { Text("Batch URL Pattern") },
+                        label = { Text(tr("Batch URL Pattern", "الگوی پیوندهای گروهی", "د ډله‌ییزو لینکونو بڼه", "نمط روابط الدفعة", "نمط روابط الدفعة")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
@@ -212,7 +221,7 @@ fun GrabberScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Queue Batch Links")
+                        Text(tr("Queue Batch Links", "افزودن پیوندها به صف", "لینکونه کتار ته اضافه کول", "إضافة الروابط إلى قائمة الانتظار", "إضافة الروابط إلى قائمة الانتظار"))
                     }
                 }
             }
