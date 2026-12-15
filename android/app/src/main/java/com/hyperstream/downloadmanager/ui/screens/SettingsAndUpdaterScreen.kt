@@ -248,7 +248,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Engine Concurrency (Unlocked 1..128 Threads)",
+                        text = localize("Engine Concurrency (Unlocked 1..128 Threads)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -271,7 +271,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Storage & Category Folders",
+                        text = localize("Storage & Category Folders"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -283,7 +283,7 @@ fun SettingsAndUpdaterScreen(
                     OutlinedTextField(
                         value = customDirInput,
                         onValueChange = { customDirInput = it },
-                        label = { Text("Default Download Folder") },
+                        label = { Text(localize("Default Download Folder")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -295,7 +295,7 @@ fun SettingsAndUpdaterScreen(
                         Button(
                             onClick = { folderPickerLauncher.launch(null) }
                         ) {
-                            Text("Choose Folder")
+                            Text(localize("Choose Folder"))
                         }
                         OutlinedButton(
                             onClick = {
@@ -314,7 +314,7 @@ fun SettingsAndUpdaterScreen(
                             },
                             enabled = customDirInput.trim().trimEnd('/') != s.defaultDownloadDir
                         ) {
-                            Text("Save Path")
+                            Text(localize("Save Path"))
                         }
                         OutlinedButton(
                             onClick = {
@@ -323,7 +323,7 @@ fun SettingsAndUpdaterScreen(
                                 onUpdateSettings { it.copy(defaultDownloadDir = def) }
                             }
                         ) {
-                            Text("Reset")
+                            Text(localize("Reset"))
                         }
                     }
                     Row(
@@ -333,7 +333,7 @@ fun SettingsAndUpdaterScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Use Category By Default",
+                                text = localize("Use Category By Default"),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -407,7 +407,7 @@ fun SettingsAndUpdaterScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Background Downloads & Battery Optimization",
+                                text = localize("Background Downloads & Battery Optimization"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -449,7 +449,7 @@ fun SettingsAndUpdaterScreen(
                                     onClick = { requestIgnoreBatteryOptimizations(context) },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
                                 ) {
-                                    Text("Disable", color = Color.Black, fontWeight = FontWeight.Bold)
+                                    Text(localize("Disable"), color = Color.Black, fontWeight = FontWeight.Bold)
                                 }
                             } else {
                                 OutlinedButton(
@@ -477,7 +477,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "App Updates & Upstream Sync",
+                        text = localize("App Updates & Upstream Sync"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -492,7 +492,7 @@ fun SettingsAndUpdaterScreen(
                                 onUpdateSettings { it.copy(updateChannel = "stable") }
                                 updateResult = UpdateCheckResult.Idle
                             },
-                            label = { Text("Stable Channel") }
+                            label = { Text(localize("Stable Channel")) }
                         )
                         FilterChip(
                             selected = s.updateChannel == "nightly",
@@ -500,7 +500,7 @@ fun SettingsAndUpdaterScreen(
                                 onUpdateSettings { it.copy(updateChannel = "nightly") }
                                 updateResult = UpdateCheckResult.Idle
                             },
-                            label = { Text("Nightly / Bug-Fix") }
+                            label = { Text(localize("Nightly / Bug-Fix")) }
                         )
                     }
 
@@ -535,7 +535,7 @@ fun SettingsAndUpdaterScreen(
                                 )
                                 Text(" Checking...", modifier = Modifier.padding(start = 8.dp))
                             } else {
-                                Text("Check for Updates")
+                                Text(localize("Check for Updates"))
                             }
                         }
                     }
@@ -595,13 +595,13 @@ fun SettingsAndUpdaterScreen(
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(onClick = { showUpdateDialog = true }) {
-                                            Text("Update now")
+                                            Text(localize("Update now"))
                                         }
                                         if (s.shizukuEnabled) {
                                             OutlinedButton(onClick = {
                                                 shizukuStatusMessage = onSilentSelfUpdate()
                                             }) {
-                                                Text("Silent Install via Shizuku")
+                                                Text(localize("Silent Install via Shizuku"))
                                             }
                                         }
                                     }
@@ -653,13 +653,13 @@ fun SettingsAndUpdaterScreen(
                             onClick = { shizukuStatusMessage = onWhitelistDoze() },
                             enabled = s.shizukuEnabled
                         ) {
-                            Text("Whitelist Doze")
+                            Text(localize("Whitelist Doze"))
                         }
                         Button(
                             onClick = { shizukuStatusMessage = onSilentSelfUpdate() },
                             enabled = s.shizukuEnabled
                         ) {
-                            Text("Silent Self-Update")
+                            Text(localize("Silent Self-Update"))
                         }
                     }
                     shizukuStatusMessage?.let { msg ->
@@ -678,7 +678,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Themes, Network & Security",
+                        text = localize("Themes, Network & Security"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -704,7 +704,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Browser External Download Manager",
+                        text = localize("Browser External Download Manager"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -737,7 +737,7 @@ fun SettingsAndUpdaterScreen(
                             }
                         }
                     ) {
-                        Text("Open Android Default Apps Settings")
+                        Text(localize("Open Android Default Apps Settings"))
                     }
                 }
             }
@@ -751,7 +751,7 @@ fun SettingsAndUpdaterScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "HyperBH Support",
+                        text = localize("HyperBH Support"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -771,7 +771,7 @@ fun SettingsAndUpdaterScreen(
                             }
                         }
                     ) {
-                        Text("Contact HyperBH Support on WhatsApp")
+                        Text(localize("Contact HyperBH Support on WhatsApp"))
                     }
                 }
             }
@@ -790,7 +790,7 @@ fun SettingsAndUpdaterScreen(
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(onClick = onOpenCredits) {
-                        Text("Open Full Credits Page")
+                        Text(localize("Open Full Credits Page"))
                     }
                 }
             }
