@@ -709,7 +709,7 @@ fun SettingsAndUpdaterScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "HyperBH supports browser handoff with filename, User-Agent, Referer, and Cookie headers:\n" +
+                        text = localize("HyperBH supports browser handoff with filename, User-Agent, Referer, and Cookie headers:") + "\n" +
                             "• Vivaldi: Settings → Web Pages → Downloads → External Download Manager → HyperBH\n" +
                             "• Quetta / Firefox / Opera: Enable External Downloader in browser download settings and choose HyperBH\n" +
                             "• Any browser: Tap Share → Download with HyperBH or copy a download URL to auto-probe on '+'",
