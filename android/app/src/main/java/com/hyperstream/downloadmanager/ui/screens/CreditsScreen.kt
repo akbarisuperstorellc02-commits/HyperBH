@@ -41,6 +41,8 @@ object HyperStreamCredits {
     const val CREATOR_EMAIL = "susdj.96@gmail.com"
     const val GITHUB_URL = "https://github.com/djsusmith/hyperstream-android"
     const val UPSTREAM_URL = "https://github.com/anefzaoui/misterdownloadmanager"
+    const val SUPPORT_PHONE = "+93795491191"
+    const val SUPPORT_WHATSAPP_URL = "https://wa.me/93795491191"
 
     fun mailtoUri(): String = "mailto:$CREATOR_EMAIL"
 }
@@ -164,6 +166,43 @@ fun CreditsScreen(
                             "• Target Architecture: ARM64 (aarch64-linux-android) • 128-Thread Segmented Engine + Shizuku + Foreground WakeLock",
                         style = MaterialTheme.typography.bodyMedium
                     )
+                }
+            }
+        }
+
+        // HyperBH Support Contact
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "HyperBH Support",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "WhatsApp: ${HyperStreamCredits.SUPPORT_PHONE}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Button(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(HyperStreamCredits.SUPPORT_WHATSAPP_URL))
+                                )
+                            }
+                        }
+                    ) {
+                        Text("Contact Support on WhatsApp")
+                    }
                 }
             }
         }
