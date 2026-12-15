@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.json.JSONArray
+import org.json.JSONTokener
 
 object VideoGrabberMediaTracker {
     fun isSniffableMediaUrl(url: String): Boolean {
@@ -86,6 +88,7 @@ object VideoGrabberMediaTracker {
 fun VideoGrabberWebView(
     initialUrl: String,
     onDownloadDetectedMedia: (String) -> Unit,
+    onPageLinksDetected: (List<String>) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var isFullscreen by remember { mutableStateOf(false) }
@@ -114,6 +117,7 @@ fun VideoGrabberWebView(
                         isFullscreen = false
                         onDownloadDetectedMedia(url)
                     },
+                    onPageLinksDetected = onPageLinksDetected,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -125,6 +129,7 @@ fun VideoGrabberWebView(
             onUrlChanged = { currentUrl = it },
             onToggleFullscreen = { isFullscreen = true },
             onDownloadDetectedMedia = onDownloadDetectedMedia,
+            onPageLinksDetected = onPageLinksDetected,
             modifier = modifier
         )
     }
@@ -138,6 +143,7 @@ private fun VideoGrabberBrowserContent(
     onUrlChanged: (String) -> Unit,
     onToggleFullscreen: () -> Unit,
     onDownloadDetectedMedia: (String) -> Unit,
+    onPageLinksDetected: (List<String>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val detectedMediaUrls = remember { mutableStateListOf<String>() }
@@ -335,6 +341,23 @@ private fun VideoGrabberBrowserContent(
                                     onUrlChanged(url)
                                 }
                                 view?.evaluateJavascript(VIDEO_DOM_SNIFFER_JS, null)
+                                view?.evaluateJavascript(PAGE_LINKS_EXTRACTOR_JS) { raw ->
+                                    try {
+                                        val decoded = JSONTokener(raw).nextValue() as? String
+                                        val links = decoded?.let { JSONArray(it) }
+                                        val found = buildList {
+                                            if (links != null) {
+                                                for (i in 0 until links.length()) {
+                                                    val item = links.optString(i)
+                                                    if (item.startsWith("https://") || item.startsWith("http://")) add(item)
+                                                }
+                                            }
+                                        }.distinct().take(200)
+                                        if (found.isNotEmpty()) onPageLinksDetected(found)
+                                    } catch (_: Exception) {
+                                        // Keep single-link download available when a site blocks page inspection.
+                                    }
+                                }
                             }
                         }
                         setDownloadListener { url, _, _, _, _ ->
@@ -381,5 +404,29 @@ private const val VIDEO_DOM_SNIFFER_JS = """
             console.log('MDM_VIDEO_DETECTED:' + v.src);
         }
     });
+})();
+"""
+
+
+private const val PAGE_LINKS_EXTRACTOR_JS = """
+(function() {
+  try {
+    const videoPage = /(^|\\.)((youtube\\.com)|(youtu\\.be)|(vimeo\\.com)|(dailymotion\\.com)|(tiktok\\.com)|(instagram\\.com)|(facebook\\.com)|(fb\\.watch)|(x\\.com)|(twitter\\.com)|(twitch\\.tv)|(reddit\\.com))$/i;
+    const mediaFile = /\\.(mp4|m4v|mkv|webm|mov|mp3|m4a|aac|flac|wav|m3u8|mpd|torrent)(?:[?#]|$)/i;
+    const urls = [];
+    document.querySelectorAll('a[href]').forEach(a => {
+      try {
+        const u = new URL(a.href, location.href);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return;
+        const host = u.hostname.toLowerCase();
+        if (videoPage.test(host) || mediaFile.test(u.href)) urls.push(u.href);
+      } catch (_) {}
+    });
+    document.querySelectorAll('video[src], video source[src], audio[src], audio source[src]').forEach(el => {
+      const src = el.src || el.getAttribute('src');
+      if (src && /^https?:/i.test(src)) urls.push(src);
+    });
+    return JSON.stringify([...new Set(urls)].slice(0, 200));
+  } catch (_) { return '[]'; }
 })();
 """
