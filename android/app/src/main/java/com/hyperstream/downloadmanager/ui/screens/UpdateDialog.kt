@@ -34,7 +34,7 @@ import com.hyperstream.downloadmanager.updater.UpdateCheckResult
 import kotlinx.coroutines.launch
 
 /**
- * In-app update dialog: downloads the APK inside HyperStream with live progress, verifies it and
+ * In-app update dialog: downloads the APK inside HyperBH with live progress, verifies it and
  * launches the Android installer. The installer then offers "Open" to restart on the new version.
  */
 @Composable
@@ -99,12 +99,12 @@ fun UpdateDialog(
                         Text(localize("Verifying checksum and signature…"), style = MaterialTheme.typography.bodySmall)
                     }
                     is SelfUpdateState.NeedsInstallPermission -> Text(
-                        "Allow \"Install unknown apps\" for HyperStream, then come back — the install will continue automatically.",
+                        "Allow \"Install unknown apps\" for HyperBH, then come back — the install will continue automatically.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     is SelfUpdateState.Installing -> Text(
-                        "Installer opened. Tap Update, then Open to restart HyperStream on v${update.version}.",
+                        "Installer opened. Tap Update, then Open to restart HyperBH on v${update.version}.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
