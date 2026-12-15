@@ -197,6 +197,21 @@ fun GrabberScreen(
                         VideoGrabberWebView(
                             initialUrl = videoPageUrl.ifBlank { "https://m.youtube.com" },
                             onDownloadDetectedMedia = { url -> onOpenFormatPicker(url) },
+                            onPageLinksDetected = { links ->
+                                val merged = (batchLinksText.lines() + links)
+                                    .map { it.trim() }
+                                    .filter { it.startsWith("https://", true) || it.startsWith("http://", true) }
+                                    .distinct()
+                                batchLinksText = merged.joinToString("\n")
+                                showBatchPanel = true
+                                batchStatus = tr(
+                                    "Found ${links.size} page links. Review them, then add to the queue.",
+                                    "${links.size} پیوند در صفحه پیدا شد؛ بررسی کنید و سپس به صف دانلود اضافه کنید.",
+                                    "${links.size} لینکونه وموندل شول؛ وګورئ او بیا یې کتار ته زیات کړئ.",
+                                    "${links.size} پیوند در صفحه پیدا شد؛ بررسی کنید و سپس به صف دانلود اضافه کنید.",
+                                    "تم العثور على ${links.size} رابطاً؛ راجعها ثم أضفها إلى قائمة التنزيل."
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(500.dp)
