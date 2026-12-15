@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-object HyperStreamCredits {
+object HyperBHCredits {
     const val HEADLINE = "Created by Ahnaf Hasan Susmith with Antigravity"
     const val CREATOR_NAME = "Ahnaf Hasan Susmith"
     const val BUILT_WITH = "Antigravity"
@@ -94,13 +94,13 @@ fun CreditsScreen(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = HyperStreamCredits.HEADLINE,
+                        text = HyperBHCredits.HEADLINE,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = HyperStreamCredits.CREATOR_EMAIL,
+                        text = HyperBHCredits.CREATOR_EMAIL,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -112,7 +112,7 @@ fun CreditsScreen(
                         Button(
                             onClick = {
                                 runCatching {
-                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(HyperStreamCredits.mailtoUri())).apply {
+                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(HyperBHCredits.mailtoUri())).apply {
                                         putExtra(Intent.EXTRA_SUBJECT, "HyperBH Download Manager Feedback")
                                     }
                                     context.startActivity(intent)
@@ -125,7 +125,7 @@ fun CreditsScreen(
                         OutlinedButton(
                             onClick = {
                                 runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperStreamCredits.GITHUB_URL)))
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.GITHUB_URL)))
                                 }
                             }
                         ) {
@@ -160,9 +160,9 @@ fun CreditsScreen(
                         )
                     }
                     Text(
-                        text = "• Creator: ${HyperStreamCredits.CREATOR_NAME}\n" +
-                            "• Built With: ${HyperStreamCredits.BUILT_WITH} (Google DeepMind Advanced Agentic Coding)\n" +
-                            "• Contact: ${HyperStreamCredits.CREATOR_EMAIL}\n" +
+                        text = "• Creator: ${HyperBHCredits.CREATOR_NAME}\n" +
+                            "• Built With: ${HyperBHCredits.BUILT_WITH} (Google DeepMind Advanced Agentic Coding)\n" +
+                            "• Contact: ${HyperBHCredits.CREATOR_EMAIL}\n" +
                             "• Target Architecture: ARM64 (aarch64-linux-android) • 128-Thread Segmented Engine + Shizuku + Foreground WakeLock",
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -188,7 +188,7 @@ fun CreditsScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "WhatsApp: ${HyperStreamCredits.SUPPORT_PHONE}",
+                        text = "WhatsApp: ${HyperBHCredits.SUPPORT_PHONE}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -196,7 +196,7 @@ fun CreditsScreen(
                         onClick = {
                             runCatching {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(HyperStreamCredits.SUPPORT_WHATSAPP_URL))
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.SUPPORT_WHATSAPP_URL))
                                 )
                             }
                         }
@@ -228,7 +228,7 @@ fun CreditsScreen(
                     OutlinedButton(
                         onClick = {
                             runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperStreamCredits.UPSTREAM_URL)))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.UPSTREAM_URL)))
                             }
                         }
                     ) {
