@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            HyperStreamApp(repository = repository)
+            HyperBHApp(repository = repository)
         }
     }
 
