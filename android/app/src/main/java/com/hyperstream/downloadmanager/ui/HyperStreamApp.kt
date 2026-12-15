@@ -461,6 +461,7 @@ fun HyperBHAppContent(
                     )
                     1 -> GrabberScreen(
                         repository = repository,
+                        localeCode = state.settings.localeCode,
                         onOpenFormatPicker = { url ->
                             activePickerUrl = url
                         },
