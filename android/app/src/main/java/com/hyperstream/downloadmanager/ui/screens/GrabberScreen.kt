@@ -116,7 +116,13 @@ fun GrabberScreen(
                     }
 
                     Text(
-                        text = "Download from YouTube, TikTok (No Watermark), Instagram Reels, Facebook, X/Twitter, or any web video stream in full quality or as MP3.",
+                        text = tr(
+                            "Download from YouTube, TikTok (No Watermark), Instagram Reels, Facebook, X/Twitter, or any web video stream in full quality or as MP3.",
+                            "از یوتیوب، تیک‌تاک (بدون واترمارک)، ریلز اینستاگرام، فیسبوک، ایکس/توییتر و سایر وب‌سایت‌ها با کیفیت اصلی یا به‌صورت MP3 دانلود کنید.",
+                            "له یوټیوب، ټیک‌ټاک (بې واټرمارک)، انسټاګرام ریلز، فېسبوک، اېکس/ټویټر او نورو وېب‌پاڼو څخه په بشپړ کیفیت یا MP3 بڼه ډاونلوډ وکړئ.",
+                            "از یوتیوب، تیک‌تاک (بدون علامت آبی)، ریلز اینستاگرام، فیسبوک، ایکس/توییتر و سایر وب‌سایت‌ها با کیفیت کامل یا MP3 دانلود کنید.",
+                            "نزّل من YouTube وTikTok (دون علامة مائية) وInstagram Reels وFacebook وX/Twitter أو أي فيديو ويب بالجودة الكاملة أو بصيغة MP3."
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -176,7 +182,13 @@ fun GrabberScreen(
 
                     if (showEmbeddedBrowser) {
                         Text(
-                            text = "Built-In Browser Sniffer (Scroll freely, tap Fullscreen ⛶, or tap 'Download Video' when media plays):",
+                            text = tr(
+                                "Built-In Browser Sniffer (Scroll freely, tap Fullscreen ⛶, or tap 'Download Video' when media plays):",
+                                "مرورگر داخلی: آزادانه پیمایش کنید؛ برای تمام‌صفحه روی ⛶ بزنید یا هنگام پخش رسانه «دانلود ویدیو» را انتخاب کنید.",
+                                "داخلي لټونګر: په ازاد ډول سکرول وکړئ؛ د بشپړ سکرین لپاره ⛶ کېکاږئ، یا د رسنۍ د غږېدو پر مهال «ویډیو ډاونلوډ» وټاکئ.",
+                                "مرورگر داخلی: آزادانه پیمایش کنید؛ برای تمام‌صفحه روی ⛶ بزنید یا هنگام پخش رسانه «دانلود ویدیو» را انتخاب کنید.",
+                                "المتصفح المدمج: مرّر بحرية، واضغط ⛶ لملء الشاشة، أو اختر «تنزيل الفيديو» أثناء تشغيل الوسائط."
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -201,7 +213,13 @@ fun GrabberScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Expand numeric [01-10] or alphabetic ranges, or receive Click'n'Load 2 packages on 127.0.0.1:9666.",
+                        text = tr(
+                            "Expand numeric [01-10] or alphabetic ranges, or receive Click'n'Load 2 packages on 127.0.0.1:9666.",
+                            "بازه‌های عددی مانند [01-10] یا حروفی را گسترش دهید، یا بسته‌های Click'n'Load 2 را در نشانی 127.0.0.1:9666 دریافت کنید.",
+                            "شمېرنیزې [01-10] یا الفبايي لړۍ پراخې کړئ، یا د Click'n'Load 2 کڅوړې په 127.0.0.1:9666 ترلاسه کړئ.",
+                            "بازه‌های عددی مانند [01-10] یا حروفی را گسترش دهید، یا بسته‌های Click'n'Load 2 را در نشانی 127.0.0.1:9666 دریافت کنید.",
+                            "وسّع النطاقات الرقمية مثل [01-10] أو الأبجدية، أو استقبل حزم Click'n'Load 2 على 127.0.0.1:9666."
+                        ),
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
