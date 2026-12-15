@@ -160,7 +160,7 @@ fun CreditsScreen(
                         )
                     }
                     Text(
-                        text = "• Creator: ${HyperBHCredits.CREATOR_NAME}\n" +
+                        text = "• ${localize("Creator")}: ${HyperBHCredits.CREATOR_NAME}\n" +
                             "• Built With: ${HyperBHCredits.BUILT_WITH} (Google DeepMind Advanced Agentic Coding)\n" +
                             "• Contact: ${HyperBHCredits.CREATOR_EMAIL}\n" +
                             "• Target Architecture: ARM64 (aarch64-linux-android) • 128-Thread Segmented Engine + Shizuku + Foreground WakeLock",
@@ -220,7 +220,7 @@ fun CreditsScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Ported 1-to-1 from Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) by Ahmed Nefzaoui.\n" +
+                        text = localize("Ported 1-to-1 from Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) by Ahmed Nefzaoui.\\n") +
                             "Includes mdm-engine, mdm-torrent (librqbit), mdm-debrid, mdm-extract, mdm-geo, mdm-cnl, mdm-ipc, mdm-remote, and 86 community language catalogs.\n" +
                             "Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).",
                         style = MaterialTheme.typography.bodySmall
