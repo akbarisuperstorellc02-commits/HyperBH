@@ -1,5 +1,7 @@
 package com.hyperstream.downloadmanager.ui
 
+import com.hyperstream.downloadmanager.ui.screens.LocalHyperBHLocale
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -205,7 +207,8 @@ fun HyperBHAppContent(
     val localeCode = state.settings.localeCode
     val isRtl = localeCode in setOf("fa-AF", "fa", "ps", "ar")
     CompositionLocalProvider(
-        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalHyperBHLocale provides localeCode
     ) {
     HyperBHTheme(
         themeId = state.settings.themeId,
