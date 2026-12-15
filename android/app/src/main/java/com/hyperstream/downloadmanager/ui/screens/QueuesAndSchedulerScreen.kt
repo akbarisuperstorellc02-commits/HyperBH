@@ -40,7 +40,7 @@ fun QueuesAndSchedulerScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "While any queue has active or queued transfers, HyperBH download service holds PARTIAL_WAKE_LOCK + WIFI_MODE_FULL_HIGH_PERF so Android never suspends multi-gigabyte overnight transfers.",
+                        text = localize("While any queue has active or queued transfers, HyperBH download service holds PARTIAL_WAKE_LOCK + WIFI_MODE_FULL_HIGH_PERF so Android never suspends multi-gigabyte overnight transfers."),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -59,7 +59,7 @@ fun QueuesAndSchedulerScreen(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${q.name} Queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "Max Concurrent Files: ${q.maxConcurrent} • Items: ${q.itemIds.size}",
+                            text = localize("Max Concurrent Files") + ": ${q.maxConcurrent} • " + localize("Items") + ": ${q.itemIds.size}",
                             style = MaterialTheme.typography.bodySmall
                         )
                         val windowText = if (q.startTime != null && q.stopTime != null) {
