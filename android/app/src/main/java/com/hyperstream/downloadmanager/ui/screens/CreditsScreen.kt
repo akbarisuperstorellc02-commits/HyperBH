@@ -88,7 +88,7 @@ fun CreditsScreen(
                         )
                     }
                     Text(
-                        text = "HyperBH Download Manager",
+                        text = localize("HyperBH Download Manager"),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -120,7 +120,7 @@ fun CreditsScreen(
                             }
                         ) {
                             Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text("Email Developer")
+                            Text(localize("Email Developer"))
                         }
                         OutlinedButton(
                             onClick = {
@@ -130,7 +130,7 @@ fun CreditsScreen(
                             }
                         ) {
                             Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text("GitHub Repo")
+                            Text(localize("GitHub Repo"))
                         }
                     }
                 }
@@ -154,7 +154,7 @@ fun CreditsScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Author & Android Port Engineering",
+                            text = localize("Author & Android Port Engineering"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -183,12 +183,12 @@ fun CreditsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "HyperBH Support",
+                        text = localize("HyperBH Support"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "WhatsApp: ${HyperBHCredits.SUPPORT_PHONE}",
+                        text = "${localize("WhatsApp")}: ${HyperBHCredits.SUPPORT_PHONE}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -201,7 +201,7 @@ fun CreditsScreen(
                             }
                         }
                     ) {
-                        Text("Contact Support on WhatsApp")
+                        Text(localize("Contact Support on WhatsApp"))
                     }
                 }
             }
@@ -215,7 +215,7 @@ fun CreditsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Upstream Rust Engine & Open-Source License",
+                        text = localize("Upstream Rust Engine & Open-Source License"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -232,7 +232,7 @@ fun CreditsScreen(
                             }
                         }
                     ) {
-                        Text("View Upstream Repository")
+                        Text(localize("View Upstream Repository"))
                     }
                 }
             }
