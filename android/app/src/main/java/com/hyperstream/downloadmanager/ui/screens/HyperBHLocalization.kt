@@ -137,6 +137,14 @@ private val translations = mapOf(
     "Start Download" to arrayOf("شروع دانلود", "ډاونلوډ پیلول", "شروع دانلود", "بدء التنزيل"),
     "Threads" to arrayOf("اتصال", "تارونه", "اتصال", "خيط"),
     "Close" to arrayOf("بستن", "تړل", "بستن", "إغلاق"),
+    "Author & Android Port Engineering" to arrayOf("نویسنده و مهندسی نسخه اندروید", "لیکوال او د Android پورټ انجینري", "نویسنده و مهندسی نسخه اندروید", "المؤلف وهندسة نسخة Android"),
+    "Contact Support on WhatsApp" to arrayOf("تماس با پشتیبانی در واتساپ", "په WhatsApp کې له ملاتړ سره اړیکه", "تماس با پشتیبانی در واتساپ", "تواصل مع الدعم عبر WhatsApp"),
+    "Upstream Rust Engine & Open-Source License" to arrayOf("موتور اصلی Rust و جواز متن‌باز", "اصلي Rust انجن او د پرانیستې سرچینې جواز", "موتور اصلی Rust و جواز متن‌باز", "محرك Rust الأصلي وترخيص المصدر المفتوح"),
+    "View Upstream Repository" to arrayOf("مشاهده مخزن اصلی", "اصلي زېرمتون وګورئ", "مشاهده مخزن اصلی", "عرض المستودع الأصلي"),
+    "Creator" to arrayOf("سازنده", "جوړوونکی", "سازنده", "المنشئ"),
+    "WhatsApp" to arrayOf("واتساپ", "WhatsApp", "واتساپ", "واتساب"),
+    "Ported 1-to-1 from Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) by Ahmed Nefzaoui.\\n" to arrayOf("نسخه اندروید با حفظ ساختار اصلی از Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) توسط Ahmed Nefzaoui منتقل شده است.\\n", "د Android نسخه د Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) څخه د Ahmed Nefzaoui له خوا په بشپړ ډول انتقال شوې ده.\\n", "نسخه اندروید با حفظ ساختار اصلی از Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) توسط Ahmed Nefzaoui منتقل شده است.\\n", "تم نقل نسخة Android مباشرة من Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) بواسطة Ahmed Nefzaoui.\\n"),
+    "HyperBH supports browser handoff with filename, User-Agent, Referer, and Cookie headers:" to arrayOf("HyperBH انتقال دانلود از مرورگر را همراه نام فایل و سرآیندهای User-Agent، Referer و Cookie پشتیبانی می‌کند:", "HyperBH د فایل نوم او User-Agent، Referer او Cookie سرلیکونو سره د براوزر له لارې ډاونلوډ ترلاسه کوي:", "HyperBH انتقال دانلود از مرورگر را همراه نام فایل و سرآیندهای User-Agent، Referer و Cookie پشتیبانی می‌کند:", "يدعم HyperBH استلام التنزيل من المتصفح مع اسم الملف وترويسات User-Agent وReferer وCookie:"),
 )
 
 @Composable
