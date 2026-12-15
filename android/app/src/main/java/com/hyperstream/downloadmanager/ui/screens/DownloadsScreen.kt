@@ -147,7 +147,7 @@ fun DownloadsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Are you sure you want to remove \"${targetItem.name}\"?",
+                        text = localize("Are you sure you want to remove") + " \"${targetItem.name}\"?",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Row(
@@ -369,7 +369,7 @@ fun DownloadsScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = label,
+                            text = localize(label),
                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                             fontSize = 13.sp
@@ -638,7 +638,7 @@ private fun PdmDownloadItemCard(
                     ) {
                         Icon(Icons.Default.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
                         Text(
-                            text = "${item.errorMessage} • Tap card to Refresh Link",
+                            text = "${item.errorMessage} • ${localize("Tap card to Refresh Link")}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             maxLines = 2,
