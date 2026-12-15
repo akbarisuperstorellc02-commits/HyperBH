@@ -96,7 +96,7 @@ fun UpdateDialog(
                     }
                     SelfUpdateState.Verifying -> {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text("Verifying checksum and signature…", style = MaterialTheme.typography.bodySmall)
+                        Text(localize("Verifying checksum and signature…"), style = MaterialTheme.typography.bodySmall)
                     }
                     is SelfUpdateState.NeedsInstallPermission -> Text(
                         "Allow \"Install unknown apps\" for HyperStream, then come back — the install will continue automatically.",
@@ -130,20 +130,20 @@ fun UpdateDialog(
         confirmButton = {
             when (val s = selfUpdate) {
                 is SelfUpdateState.Downloading, SelfUpdateState.Verifying ->
-                    Button(onClick = {}, enabled = false) { Text("Updating…") }
+                    Button(onClick = {}, enabled = false) { Text(localize("Updating…")) }
                 is SelfUpdateState.NeedsInstallPermission ->
-                    Button(onClick = { ApkSelfUpdater.openInstallPermissionSettings(context) }) { Text("Allow install") }
+                    Button(onClick = { ApkSelfUpdater.openInstallPermissionSettings(context) }) { Text(localize("Allow install")) }
                 is SelfUpdateState.Installing ->
-                    Button(onClick = { ApkSelfUpdater.installOrRequestPermission(context, s.apk) }) { Text("Install") }
+                    Button(onClick = { ApkSelfUpdater.installOrRequestPermission(context, s.apk) }) { Text(localize("Install")) }
                 is SelfUpdateState.Failed ->
-                    Button(onClick = { start() }) { Text("Retry") }
+                    Button(onClick = { start() }) { Text(localize("Retry")) }
                 SelfUpdateState.Idle ->
-                    Button(onClick = { start() }) { Text("Update now") }
+                    Button(onClick = { start() }) { Text(localize("Update now")) }
             }
         },
         dismissButton = {
             if (!busy) {
-                TextButton(onClick = onDismiss) { Text("Later") }
+                TextButton(onClick = onDismiss) { Text(localize("Later")) }
             }
         }
     )
