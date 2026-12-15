@@ -186,12 +186,12 @@ fun NewDownloadSheet(
             ) {
                 Column {
                     Text(
-                        text = "New download",
+                        text = localize("New download"),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Paste a link — HyperBH checks the file size and type",
+                        text = localize("Paste a link — HyperBH checks the file size and type"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -212,7 +212,7 @@ fun NewDownloadSheet(
             // File link + Paste pill
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "File link",
+                    text = localize("File link"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -247,7 +247,7 @@ fun NewDownloadSheet(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Paste",
+                                    text = localize("Paste"),
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -340,7 +340,7 @@ fun NewDownloadSheet(
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
-                                            text = "Formats",
+                                            text = localize("Formats"),
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp
@@ -380,7 +380,7 @@ fun NewDownloadSheet(
             // Connections segmented selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Connections",
+                    text = localize("Connections"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -450,7 +450,7 @@ fun NewDownloadSheet(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Save to",
+                            text = localize("Save to"),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -475,7 +475,7 @@ fun NewDownloadSheet(
                 OutlinedTextField(
                     value = checksumInput,
                     onValueChange = { checksumInput = it },
-                    label = { Text("Expected Checksum (sha256:..., md5:..., crc32:...)") },
+                    label = { Text(localize("Expected Checksum (sha256:..., md5:..., crc32:...)")) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -530,7 +530,7 @@ fun NewDownloadSheet(
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Download now", fontWeight = FontWeight.Bold)
+                    Text(localize("Download now"), fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
@@ -540,7 +540,7 @@ fun NewDownloadSheet(
                         .weight(0.9f)
                         .height(52.dp)
                 ) {
-                    Text("Cancel", fontWeight = FontWeight.SemiBold)
+                    Text(localize("Cancel"), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
