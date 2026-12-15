@@ -71,7 +71,7 @@ fun UpdateDialog(
         },
         title = {
             Text(
-                text = "Update available: v${update.version}",
+                text = localize("Update available:") + " v${update.version}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -79,7 +79,7 @@ fun UpdateDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Installed: v${BuildConfig.VERSION_NAME}  →  New: v${update.version}",
+                    text = localize("Installed:") + " v${BuildConfig.VERSION_NAME}  →  New: v${update.version}",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 when (val s = selfUpdate) {
@@ -89,7 +89,7 @@ fun UpdateDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "Downloading… ${formatMb(s.downloadedBytes)}" +
+                            text = localize("Downloading…") + " ${formatMb(s.downloadedBytes)}" +
                                 if (s.totalBytes > 0) " / ${formatMb(s.totalBytes)} (${(s.fraction * 100).toInt()}%)" else "",
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -99,17 +99,17 @@ fun UpdateDialog(
                         Text(localize("Verifying checksum and signature…"), style = MaterialTheme.typography.bodySmall)
                     }
                     is SelfUpdateState.NeedsInstallPermission -> Text(
-                        "Allow \"Install unknown apps\" for HyperBH, then come back — the install will continue automatically.",
+                        localize("Allow \"Install unknown apps\" for HyperBH, then come back — the install will continue automatically."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     is SelfUpdateState.Installing -> Text(
-                        "Installer opened. Tap Update, then Open to restart HyperBH on v${update.version}.",
+                        localize("Installer opened. Tap Update, then Open to restart HyperBH on v") + " ${update.version}.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     is SelfUpdateState.Failed -> Text(
-                        "Update failed: ${s.message}",
+                        localize("Update failed:") + " ${s.message}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
