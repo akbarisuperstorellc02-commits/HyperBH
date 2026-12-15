@@ -71,7 +71,7 @@ import com.hyperstream.downloadmanager.ui.screens.ProgressInspectorSheet
 import com.hyperstream.downloadmanager.ui.screens.QueuesAndSchedulerScreen
 import com.hyperstream.downloadmanager.ui.screens.SettingsAndUpdaterScreen
 import com.hyperstream.downloadmanager.ui.screens.TorrentsAndRssScreen
-import com.hyperstream.downloadmanager.ui.theme.HyperStreamTheme
+import com.hyperstream.downloadmanager.ui.theme.HyperBHTheme
 import com.hyperstream.downloadmanager.updater.UpdateChannel
 import com.hyperstream.downloadmanager.updater.UpdateChannelManager
 import com.hyperstream.downloadmanager.updater.UpdateCheckResult
@@ -199,7 +199,7 @@ fun HyperStreamAppContent(
     // When a link is shared into HyperStream from another app, open the smart format sheet
     val sheetUrl = pendingSharedUrl ?: activePickerUrl
 
-    HyperStreamTheme(
+    HyperBHTheme(
         themeId = state.settings.themeId,
         darkModePref = state.settings.darkMode
     ) {
