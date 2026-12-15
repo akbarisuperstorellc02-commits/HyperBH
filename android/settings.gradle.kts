@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HyperStream"
+rootProject.name = "HyperBH"
 include(":app")
