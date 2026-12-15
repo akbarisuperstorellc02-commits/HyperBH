@@ -747,12 +747,12 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = HyperBHCredits.HEADLINE,
+                        text = HyperStreamCredits.HEADLINE,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Contact: ${HyperBHCredits.CREATOR_EMAIL}",
+                        text = "Contact: ${HyperStreamCredits.CREATOR_EMAIL}",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(onClick = onOpenCredits) {
