@@ -96,7 +96,7 @@ fun GrabberScreen(
                                     scope.launch {
                                         try {
                                             val ver = repository.updateExtractors()
-                                            extractorStatus = tr(localize("Extractors updated") + " (v$ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "استخراجوونکي تازه شول (نسخه $ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "تم تحديث أدوات الاستخراج (الإصدار $ver)")
+                                            extractorStatus = tr("Extractors updated (v$ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "استخراجوونکي تازه شول (نسخه $ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "تم تحديث أدوات الاستخراج (الإصدار $ver)")
                                         } catch (e: Exception) {
                                             extractorStatus = tr("Update failed: ${e.message}", "به‌روزرسانی ناموفق بود: ${e.message}", "تازه کول ناکام شول: ${e.message}", "به‌روزرسانی ناموفق بود: ${e.message}", "فشل التحديث: ${e.message}")
                                         } finally {
