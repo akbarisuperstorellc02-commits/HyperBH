@@ -143,7 +143,7 @@ fun DownloadsScreen(
         AlertDialog(
             onDismissRequest = { itemPendingDelete = null },
             icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Delete Download?", fontWeight = FontWeight.Bold) },
+            title = { Text(localize("Delete Download?"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -163,7 +163,7 @@ fun DownloadsScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Permanently delete file from storage",
+                            text = localize("Permanently delete file from storage"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (alsoDeleteFromStorage) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                         )
@@ -182,12 +182,12 @@ fun DownloadsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete Permanently")
+                    Text(localize("Delete Permanently"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { itemPendingDelete = null }) {
-                    Text("Cancel")
+                    Text(localize("Cancel"))
                 }
             }
         )
@@ -246,7 +246,7 @@ fun DownloadsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search downloads by name or URL...") },
+                placeholder = { Text(localize("Search downloads by name or URL...")) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -301,13 +301,13 @@ fun DownloadsScreen(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Allow unrestricted background downloads",
+                            text = localize("Allow unrestricted background downloads"),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Disable battery optimization so downloads don't pause when the screen turns off.",
+                            text = localize("Disable battery optimization so downloads don't pause when the screen turns off."),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -318,7 +318,7 @@ fun DownloadsScreen(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Disable", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(localize("Disable"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     IconButton(
                         onClick = { batteryPromptDismissed = true },
@@ -398,14 +398,14 @@ fun DownloadsScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "No downloads yet",
+                    text = localize("No downloads yet"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Tap '+' at the top or share a link from YouTube, TikTok, or your browser.",
+                    text = localize("Tap '+' at the top or share a link from YouTube, TikTok, or your browser."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -417,7 +417,7 @@ fun DownloadsScreen(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("New download")
+                    Text(localize("New download"))
                 }
             }
         } else {
