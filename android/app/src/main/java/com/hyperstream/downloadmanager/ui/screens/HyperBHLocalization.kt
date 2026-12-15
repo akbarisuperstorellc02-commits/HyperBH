@@ -118,6 +118,11 @@ private val translations = mapOf(
     "Installed:" to arrayOf("نصب‌شده:", "نصب شوی:", "نصب‌شده:", "المثبت:"),
     "Downloading…" to arrayOf("در حال دانلود…", "ډاونلوډ کېږي…", "در حال دانلود…", "جارٍ التنزيل…"),
     "Update failed:" to arrayOf("به‌روزرسانی ناموفق بود:", "تازه کول ناکام شول:", "به‌روزرسانی ناموفق بود:", "فشل التحديث:"),
+    "Items" to arrayOf("موارد", "توکي", "موارد", "العناصر"),
+    "128-Thread Download Manager" to arrayOf("مدیر دانلود ۱۲۸ اتصالی", "د ۱۲۸ تارونو ډاونلوډ مدیر", "مدیر دانلود ۱۲۸ اتصالی", "مدير تنزيل بـ128 خيطاً"),
+    "Download from YouTube, TikTok (No Watermark), Instagram Reels, Facebook, X/Twitter, or any web video stream in full quality or as MP3." to arrayOf("از یوتیوب، تیک‌تاک بدون واترمارک، اینستاگرام، فیسبوک و X ویدیو را با کیفیت کامل یا به‌صورت MP3 دانلود کنید.", "له YouTube، TikTok بې واټرمارک، Instagram، Facebook او X څخه ویډیو په بشپړ کیفیت یا MP3 بڼه ډاونلوډ کړئ.", "از یوتیوب، تیک‌تاک بدون واترمارک، اینستاگرام، فیسبوک و X ویدیو را با کیفیت کامل یا به‌صورت MP3 دانلود کنید.", "نزّل الفيديو بجودة كاملة أو بصيغة MP3 من YouTube وTikTok وInstagram وFacebook وX."),
+    "Built-In Browser Sniffer (Scroll freely, tap Fullscreen ⛶, or tap 'Download Video' when media plays):" to arrayOf("شناسایی‌گر مرورگر داخلی (صفحه را پیمایش کنید یا هنگام پخش رسانه روی دانلود ویدیو بزنید):", "د براوزر دننه پېژندونکی (پاڼه وښویوئ یا د رسنۍ د خپرېدو پر مهال د ویډیو ډاونلوډ کېکاږئ):", "شناسایی‌گر مرورگر داخلی (صفحه را پیمایش کنید یا هنگام پخش رسانه روی دانلود ویدیو بزنید):", "أداة التقاط الوسائط في المتصفح الداخلي (مرّر الصفحة أو اضغط تنزيل الفيديو عند التشغيل):"),
+    "Expand numeric [01-10] or alphabetic ranges, or receive Click'n'Load 2 packages on 127.0.0.1:9666." to arrayOf("بازه‌های عددی یا حرفی را گسترش دهید یا بسته‌های Click'n'Load 2 را دریافت کنید.", "شمېرې یا توريز حدونه پراخ کړئ، یا د Click'n'Load 2 بستې ترلاسه کړئ.", "بازه‌های عددی یا حرفی را گسترش دهید یا بسته‌های Click'n'Load 2 را دریافت کنید.", "وسّع النطاقات الرقمية أو الأبجدية، أو استقبل حزم Click'n'Load 2."),
 )
 
 @Composable
