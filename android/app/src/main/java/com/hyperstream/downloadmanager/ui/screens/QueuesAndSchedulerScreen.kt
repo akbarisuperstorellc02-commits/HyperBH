@@ -35,7 +35,7 @@ fun QueuesAndSchedulerScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Download Queues & Overnight Scheduler",
+                        text = localize("Download Queues & Overnight Scheduler"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
