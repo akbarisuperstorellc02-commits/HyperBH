@@ -175,12 +175,12 @@ fun NotificationsScreen(
                         )
                         Column {
                             Text(
-                                text = "Notification Center",
+                                text = localize("Notification Center"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
-                                text = "Live download progress cards & system shade sync",
+                                text = localize("Live download progress cards & system shade sync"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -209,7 +209,7 @@ fun NotificationsScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Show progress in Android Notification Bar",
+                                    text = localize("Show progress in Android Notification Bar"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 )
@@ -242,7 +242,7 @@ fun NotificationsScreen(
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Enable", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text(localize("Enable"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
                     }
@@ -365,7 +365,7 @@ fun NotificationsScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "No active or recent download notifications",
+                            text = localize("No active or recent download notifications"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
