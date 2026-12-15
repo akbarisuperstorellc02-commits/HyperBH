@@ -65,6 +65,7 @@ import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.ProbeResultUi
 import com.hyperstream.downloadmanager.core.ProbedStreamUi
 import com.hyperstream.downloadmanager.ui.screens.formatBytes
+import com.hyperstream.downloadmanager.ui.screens.localize
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -161,7 +162,7 @@ fun SmartFormatPickerSheet(
                             .background(platformColor)
                     )
                     Text(
-                        text = "$platformName Grabber",
+                        text = "$platformName ${localize("Grabber")}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -184,7 +185,7 @@ fun SmartFormatPickerSheet(
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
-                                    text = "No Watermark",
+                                    text = localize("No Watermark"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFF00E676),
                                     fontWeight = FontWeight.SemiBold
@@ -194,7 +195,7 @@ fun SmartFormatPickerSheet(
                     }
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
+                    Icon(Icons.Default.Close, contentDescription = localize("Close"))
                 }
             }
 
@@ -211,7 +212,7 @@ fun SmartFormatPickerSheet(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Analyzing link and resolving available streams...",
+                        text = localize("Analyzing link and resolving available streams..."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -226,7 +227,7 @@ fun SmartFormatPickerSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Extraction Error",
+                            text = localize("Extraction Error"),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             fontWeight = FontWeight.Bold
@@ -243,7 +244,7 @@ fun SmartFormatPickerSheet(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Retry")
+                                Text(localize("Retry"))
                             }
                             Button(
                                 onClick = {
@@ -252,7 +253,7 @@ fun SmartFormatPickerSheet(
                                     onDismiss()
                                 }
                             ) {
-                                Text("Download As Direct File")
+                                Text(localize("Download As Direct File"))
                             }
                         }
                     }
@@ -298,7 +299,7 @@ fun SmartFormatPickerSheet(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text("Video (${videoStreams.size})")
+                                    Text(localize("Video") + " (${videoStreams.size})")
                                 }
                             }
                         )
@@ -315,7 +316,7 @@ fun SmartFormatPickerSheet(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(Icons.Default.Audiotrack, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text("Audio / MP3 (${audioStreams.size})")
+                                    Text(localize("Audio / MP3") + " (${audioStreams.size})")
                                 }
                             }
                         )
@@ -435,7 +436,7 @@ fun SmartFormatPickerSheet(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Icon(Icons.Default.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                                Text("Engine Acceleration:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text(localize("Engine Acceleration:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(16, 32, 64, 128).forEach { conns ->
@@ -503,7 +504,7 @@ fun SmartFormatPickerSheet(
                             selectedStream?.formatKind == "mp3" -> "MP3"
                             else -> selectedStream?.ext?.uppercase() ?: "MP4"
                         }
-                        Text("Start Download ($optText • ${selectedConnections} Threads)", fontWeight = FontWeight.Bold)
+                        Text(localize("Start Download") + " ($optText • ${selectedConnections} ${localize("Threads")})", fontWeight = FontWeight.Bold)
                     }
                 }
             }
