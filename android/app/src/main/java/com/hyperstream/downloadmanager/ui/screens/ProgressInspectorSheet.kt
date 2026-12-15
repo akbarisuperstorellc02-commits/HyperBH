@@ -119,7 +119,7 @@ fun ProgressInspectorSheet(
                     OutlinedTextField(
                         value = refreshUrlInput,
                         onValueChange = { refreshUrlInput = it },
-                        label = { Text("New Download URL") },
+                        label = { Text(localize("New Download URL")) },
                         trailingIcon = {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -225,7 +225,7 @@ fun ProgressInspectorSheet(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Are you sure you want to remove \"${item.name}\"?",
+                        text = localize("Are you sure you want to remove") + " \"${item.name}\"?",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Row(
