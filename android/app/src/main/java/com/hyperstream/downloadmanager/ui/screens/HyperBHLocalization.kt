@@ -55,7 +55,7 @@ private val translations = mapOf(
     "Open Full Credits Page" to arrayOf("مشاهده صفحه کامل درباره برنامه", "د اپ بشپړ معلومات پرانیستل", "مشاهده صفحه کامل درباره برنامه", "فتح صفحة معلومات التطبيق"),
     "HyperBH Download Manager" to arrayOf("مدیر دانلود HyperBH", "د HyperBH ډاونلوډ مدیر", "مدیر دانلود HyperBH", "مدير تنزيل HyperBH"),
     "Email Developer" to arrayOf("ایمیل به توسعه‌دهنده", "پراختیاکوونکي ته برېښنالیک", "ایمیل به توسعه‌دهنده", "مراسلة المطوّر"),
-    "GitHub Repo" to arrayOf("مخزن GitHub", "د GitHub زېرمتون", "مخزن GitHub", "مستودع GitHub")
+    "GitHub Repo" to arrayOf("مخزن GitHub", "د GitHub زېرمتون", "مخزن GitHub", "مستودع GitHub"),
     "Downloads" to arrayOf("دانلودها", "ډاونلوډونه", "دانلودها", "التنزيلات"),
     "Downloading" to arrayOf("در حال دانلود", "ډاونلوډ کېږي", "در حال دانلود", "جارٍ التنزيل"),
     "Completed" to arrayOf("تکمیل‌شده", "بشپړ شوي", "تکمیل‌شده", "مكتمل"),
