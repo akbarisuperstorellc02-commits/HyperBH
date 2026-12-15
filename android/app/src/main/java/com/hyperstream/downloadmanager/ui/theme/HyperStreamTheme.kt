@@ -8,10 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 enum class MdmThemeStyle(val id: String, val title: String) {
-    OBSIDIAN_FLAGSHIP("obsidian", "HyperStream Royal & Obsidian"),
+    OBSIDIAN_FLAGSHIP("obsidian", "HyperBH Royal & Obsidian"),
     CLASSIC_IDM("classic", "Classic MDM / IDM Cobalt"),
     METRO_DARK("metro", "Metro Midnight OLED"),
-    MATERIAL_DYNAMIC("material", "Material 3 HyperStream Emerald");
+    MATERIAL_DYNAMIC("material", "Material 3 HyperBH Emerald");
 
     companion object {
         fun fromId(id: String): MdmThemeStyle {
@@ -106,7 +106,7 @@ private val ClassicLightScheme = lightColorScheme(
 )
 
 @Composable
-fun HyperStreamTheme(
+fun HyperBHTheme(
     themeId: String = "obsidian",
     darkModePref: String = "dark",
     content: @Composable () -> Unit
