@@ -46,6 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -199,6 +202,11 @@ fun HyperStreamAppContent(
     // When a link is shared into HyperStream from another app, open the smart format sheet
     val sheetUrl = pendingSharedUrl ?: activePickerUrl
 
+    val localeCode = state.settings.localeCode
+    val isRtl = localeCode in setOf("fa-AF", "fa", "ps", "ar")
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    ) {
     HyperBHTheme(
         themeId = state.settings.themeId,
         darkModePref = state.settings.darkMode
@@ -365,14 +373,14 @@ fun HyperStreamAppContent(
                                         Icon(Icons.Default.CloudDownload, contentDescription = null)
                                     }
                                 },
-                                label = { Text("Downloads", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "دانلودها"; "ps" -> "ډاونلوډونه"; "fa" -> "دانلودها"; "ar" -> "التنزيلات"; else -> "Downloads" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.VideoLibrary, contentDescription = null) },
-                                label = { Text("Grabber", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "دریافت رسانه"; "ps" -> "رسنۍ رااخیستل"; "fa" -> "دریافت رسانه"; "ar" -> "جلب الوسائط"; else -> "Grabber" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 2,
@@ -398,28 +406,28 @@ fun HyperStreamAppContent(
                                         Icon(Icons.Default.Notifications, contentDescription = null)
                                     }
                                 },
-                                label = { Text("Notify", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "اعلان‌ها"; "ps" -> "خبرتیاوې"; "fa" -> "اعلان‌ها"; "ar" -> "الإشعارات"; else -> "Notify" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 3,
                                 onClick = { selectedTab = 3 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.Grain, contentDescription = null) },
-                                label = { Text("Torrents", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "تورنت‌ها"; "ps" -> "تورېنټونه"; "fa" -> "تورنت‌ها"; "ar" -> "التورنت"; else -> "Torrents" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 4,
                                 onClick = { selectedTab = 4 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-                                label = { Text("Schedule", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "زمان‌بندی"; "ps" -> "مهالوېش"; "fa" -> "زمان‌بندی"; "ar" -> "الجدولة"; else -> "Schedule" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 5,
                                 onClick = { selectedTab = 5 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                                label = { Text("Settings", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "تنظیمات"; "ps" -> "امستنې"; "fa" -> "تنظیمات"; "ar" -> "الإعدادات"; else -> "Settings" }, maxLines = 1, fontSize = 10.sp) }
                             )
                         }
                     }
@@ -563,5 +571,6 @@ fun HyperStreamAppContent(
                 }
             }
         }
+    }
     }
 }
