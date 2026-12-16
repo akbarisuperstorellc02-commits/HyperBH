@@ -173,6 +173,27 @@ private fun VideoGrabberBrowserContent(
         }
     }
 
+    // Re-scan after page scripts and lazy-loaded content have had time to populate.
+    fun scanPageLinks(view: WebView?) {
+        view?.evaluateJavascript(PAGE_LINKS_EXTRACTOR_JS) { raw ->
+            try {
+                val decoded = JSONTokener(raw).nextValue() as? String
+                val links = decoded?.let { JSONArray(it) }
+                val found = buildList {
+                    if (links != null) {
+                        for (i in 0 until links.length()) {
+                            val item = links.optString(i)
+                            if (item.startsWith("https://", true) || item.startsWith("http://", true)) add(item)
+                        }
+                    }
+                }.distinct().take(200)
+                if (found.isNotEmpty()) onPageLinksDetected(found)
+            } catch (_: Exception) {
+                // A blocked or malformed page scan must not interrupt single-link downloads.
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
@@ -341,23 +362,11 @@ private fun VideoGrabberBrowserContent(
                                     onUrlChanged(url)
                                 }
                                 view?.evaluateJavascript(VIDEO_DOM_SNIFFER_JS, null)
-                                view?.evaluateJavascript(PAGE_LINKS_EXTRACTOR_JS) { raw ->
-                                    try {
-                                        val decoded = JSONTokener(raw).nextValue() as? String
-                                        val links = decoded?.let { JSONArray(it) }
-                                        val found = buildList {
-                                            if (links != null) {
-                                                for (i in 0 until links.length()) {
-                                                    val item = links.optString(i)
-                                                    if (item.startsWith("https://") || item.startsWith("http://")) add(item)
-                                                }
-                                            }
-                                        }.distinct().take(200)
-                                        onPageLinksDetected(found)
-                                    } catch (_: Exception) {
-                                        // Keep single-link download available when a site blocks page inspection.
-                                    }
-                                }
+                                scanPageLinks(view)
+                                // Many sites render cards, recommendations and media URLs asynchronously.
+                                view?.postDelayed({ scanPageLinks(view) }, 1_200)
+                                view?.postDelayed({ scanPageLinks(view) }, 3_500)
+                                view?.postDelayed({ scanPageLinks(view) }, 7_000)
                             }
                         }
                         setDownloadListener { url, _, _, _, _ ->
@@ -411,34 +420,69 @@ private const val VIDEO_DOM_SNIFFER_JS = """
 private const val PAGE_LINKS_EXTRACTOR_JS = """
 (function() {
   try {
-    const videoPage = /(^|\\.)((youtube\\.com)|(youtu\\.be)|(vimeo\\.com)|(dailymotion\\.com)|(tiktok\\.com)|(instagram\\.com)|(facebook\\.com)|(fb\\.watch)|(x\\.com)|(twitter\\.com)|(twitch\\.tv)|(reddit\\.com))$/i;
-    const mediaFile = /\\.(mp4|m4v|mkv|webm|mov|mp3|m4a|aac|flac|wav|m3u8|mpd|torrent)(?:[?#]|$)/i;
-    const urls = [];
-    document.querySelectorAll('a[href]').forEach(a => {
+    const urls = new Set();
+    const videoHost = (host) =>
+      host === 'youtube.com' || host.endsWith('.youtube.com') ||
+      host === 'youtu.be' ||
+      host === 'vimeo.com' || host.endsWith('.vimeo.com') ||
+      host === 'dailymotion.com' || host.endsWith('.dailymotion.com') ||
+      host === 'tiktok.com' || host.endsWith('.tiktok.com') ||
+      host === 'instagram.com' || host.endsWith('.instagram.com') ||
+      host === 'instagr.am' || host.endsWith('.instagr.am') ||
+      host === 'facebook.com' || host.endsWith('.facebook.com') ||
+      host === 'fb.watch' || host === 'fb.com' || host.endsWith('.fb.com') ||
+      host === 'x.com' || host.endsWith('.x.com') ||
+      host === 'twitter.com' || host.endsWith('.twitter.com') ||
+      host === 'twitch.tv' || host.endsWith('.twitch.tv') ||
+      host === 'reddit.com' || host.endsWith('.reddit.com') ||
+      host === 'threads.net' || host.endsWith('.threads.net');
+    const mediaFile = /\\.(mp4|m4v|mkv|webm|mov|avi|mp3|m4a|aac|flac|wav|ogg|opus|zip|rar|7z|pdf|apk|torrent|m3u8|mpd)(?:[?#]|$)/i;
+    const isVideoPage = (u) => {
+      const host = u.hostname.toLowerCase(), path = u.pathname.toLowerCase();
+      return (
+        ((host === 'youtube.com' || host.endsWith('.youtube.com')) &&
+          (u.searchParams.has('v') || u.searchParams.has('list') || /^\\/(shorts|live|embed|playlist)\\//.test(path))) ||
+        host === 'youtu.be' ||
+        ((host === 'vimeo.com' || host.endsWith('.vimeo.com')) && (/^\\/\\d+/.test(path) || /^\\/video\\/\\d+/.test(path))) ||
+        ((host === 'dailymotion.com' || host.endsWith('.dailymotion.com')) && path.includes('/video/')) ||
+        ((host === 'tiktok.com' || host.endsWith('.tiktok.com')) && (path.includes('/video/') || path === '/')) ||
+        ((host === 'instagram.com' || host.endsWith('.instagram.com') || host.endsWith('.instagr.am')) && /^\\/(reel|reels|p|tv|stories)\\//.test(path)) ||
+        host === 'fb.watch' ||
+        ((host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.com' || host.endsWith('.fb.com')) &&
+          (path.includes('/watch') || path.includes('/videos/') || path.includes('/reel/'))) ||
+        ((host === 'x.com' || host.endsWith('.x.com') || host === 'twitter.com' || host.endsWith('.twitter.com')) && path.includes('/status/')) ||
+        ((host === 'twitch.tv' || host.endsWith('.twitch.tv')) && (path.includes('/videos/') || path.split('/').filter(Boolean).length === 1)) ||
+        ((host === 'reddit.com' || host.endsWith('.reddit.com')) && path.includes('/comments/')) ||
+        ((host === 'threads.net' || host.endsWith('.threads.net')) && path.length > 1)
+      );
+    };
+    const add = (raw) => {
+      if (!raw) return;
       try {
-        const u = new URL(a.href, location.href);
+        const u = new URL(raw, location.href);
         if (u.protocol !== 'http:' && u.protocol !== 'https:') return;
-        const host = u.hostname.toLowerCase();
-        const path = u.pathname.toLowerCase();
-        const isVideoPage =
-          ((host === 'youtube.com' || host.endsWith('.youtube.com')) && (u.searchParams.has('v') || u.searchParams.has('list') || /^\\/(shorts|live|embed)\\//.test(path))) ||
-          host === 'youtu.be' ||
-          ((host === 'vimeo.com' || host.endsWith('.vimeo.com')) && /^\\/\\d+/.test(path)) ||
-          ((host === 'dailymotion.com' || host.endsWith('.dailymotion.com')) && path.includes('/video/')) ||
-          ((host === 'tiktok.com' || host.endsWith('.tiktok.com')) && path.includes('/video/')) ||
-          ((host === 'instagram.com' || host.endsWith('.instagram.com')) && /^\\/(reel|reels|p|tv)\\//.test(path)) ||
-          ((host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.watch') && (path.includes('/watch') || path.includes('/videos/') || path.includes('/reel/'))) ||
-          ((host === 'x.com' || host.endsWith('.x.com') || host === 'twitter.com' || host.endsWith('.twitter.com')) && path.includes('/status/')) ||
-          ((host === 'twitch.tv' || host.endsWith('.twitch.tv')) && (path.includes('/videos/') || path.split('/').filter(Boolean).length === 1)) ||
-          ((host === 'reddit.com' || host.endsWith('.reddit.com')) && path.includes('/comments/'));
-        if (isVideoPage || mediaFile.test(u.href)) urls.push(u.href);
+        if (u.href === location.href || u.href.startsWith('javascript:')) return;
+        if (mediaFile.test(u.href) || isVideoPage(u)) urls.add(u.href);
       } catch (_) {}
+    };
+    document.querySelectorAll('a[href], area[href]').forEach(a => {
+      const href = a.href || a.getAttribute('href');
+      if (a.hasAttribute('download')) {
+        try { const u = new URL(href, location.href); if (/^https?:$/.test(u.protocol)) urls.add(u.href); } catch (_) {}
+      } else add(href);
     });
-    document.querySelectorAll('video[src], video source[src], audio[src], audio source[src]').forEach(el => {
-      const src = el.src || el.getAttribute('src');
-      if (src && /^https?:/i.test(src)) urls.push(src);
+    document.querySelectorAll('video, video source, audio, audio source').forEach(el => {
+      add(el.currentSrc || el.src || el.getAttribute('src'));
+      add(el.getAttribute('data-src'));
     });
-    return JSON.stringify([...new Set(urls)].slice(0, 200));
+    document.querySelectorAll('[data-href], [data-url], [data-video-url], [data-src]').forEach(el => {
+      add(el.getAttribute('data-href'));
+      add(el.getAttribute('data-url'));
+      add(el.getAttribute('data-video-url'));
+      add(el.getAttribute('data-src'));
+    });
+    document.querySelectorAll('meta[property="og:video"], meta[property="og:video:url"], meta[name="twitter:player:stream"]').forEach(el => add(el.content));
+    return JSON.stringify([...urls].slice(0, 200));
   } catch (_) { return '[]'; }
 })();
 """
