@@ -165,6 +165,7 @@ fun HyperBHAppContent(
     var inspectedDownloadId by remember { mutableStateOf<Long?>(null) }
     var activePickerUrl by remember { mutableStateOf<String?>(null) }
     var showNewDownloadSheet by remember { mutableStateOf(false) }
+    var selectedDownloadEngine by remember { mutableStateOf("native") }
     var showSearchBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
@@ -418,7 +419,9 @@ fun HyperBHAppContent(
                         showSearchBar = showSearchBar,
                         searchQuery = searchQuery,
                         onSearchQueryChange = { searchQuery = it },
-                        onOpenNewDownloadSheet = { showNewDownloadSheet = true }
+                        onOpenNewDownloadSheet = { showNewDownloadSheet = true },
+                        selectedDownloadEngine = selectedDownloadEngine,
+                        onSelectDownloadEngine = { selectedDownloadEngine = it }
                     )
                     1 -> GrabberScreen(
                         repository = repository,
@@ -517,6 +520,8 @@ fun HyperBHAppContent(
                             onAddDownloadWithHeaders(url, fileName, conns, cat, ua, ref, cookie)
                             selectedTab = 0
                         },
+                        initialEngine = selectedDownloadEngine,
+                        onEngineSelected = { selectedDownloadEngine = it },
                         onStartYtDlpDownload = { url, cat ->
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
