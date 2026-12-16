@@ -264,6 +264,32 @@ fun NewDownloadSheet(
                 )
             }
 
+            // Engine selection is isolated: yt-dlp never replaces the native downloader.
+            if (onStartYtDlpDownload != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(localize("Download engine"), fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = selectedEngine == "native",
+                            onClick = { selectedEngine = "native" },
+                            label = { Text(localize("HyperBH engine")) }
+                        )
+                        FilterChip(
+                            selected = selectedEngine == "ytdlp",
+                            onClick = { selectedEngine = "ytdlp" },
+                            label = { Text("yt-dlp") }
+                        )
+                    }
+                    if (selectedEngine == "ytdlp") {
+                        Text(
+                            localize("Uses the separate Android yt-dlp runtime. It does not alter the main engine; pause and stop controls are not yet available for yt-dlp jobs."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             // Live file preview card (auto-fetched when valid URL is present)
             if (validTarget != null) {
                 Surface(
@@ -483,32 +509,6 @@ fun NewDownloadSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
-
-            // Engine selection is isolated: yt-dlp never replaces the native downloader.
-            if (onStartYtDlpDownload != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(localize("Download engine"), fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = selectedEngine == "native",
-                            onClick = { selectedEngine = "native" },
-                            label = { Text(localize("HyperBH engine")) }
-                        )
-                        FilterChip(
-                            selected = selectedEngine == "ytdlp",
-                            onClick = { selectedEngine = "ytdlp" },
-                            label = { Text("yt-dlp") }
-                        )
-                    }
-                    if (selectedEngine == "ytdlp") {
-                        Text(
-                            localize("Uses the separate Android yt-dlp runtime. It does not alter the main engine; pause and stop controls are not yet available for yt-dlp jobs."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
             }
 
             // Primary actions
