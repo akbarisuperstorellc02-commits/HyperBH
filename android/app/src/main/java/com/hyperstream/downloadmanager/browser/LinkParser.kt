@@ -39,6 +39,7 @@ object LinkParser {
 
     private val videoDomains = listOf(
         "youtube.com",
+        "beeg.com",
         "youtu.be",
         "vimeo.com",
         "dailymotion.com",
@@ -93,6 +94,7 @@ object LinkParser {
         val lower = url.lowercase()
         return when {
             lower.contains("youtube.com") || lower.contains("youtu.be") -> "YouTube"
+            lower.contains("beeg.com") -> "Beeg"
             lower.contains("tiktok.com") -> "TikTok"
             lower.contains("instagram.com") || lower.contains("instagr.am") -> "Instagram"
             lower.contains("facebook.com") || lower.contains("fb.watch") || lower.contains("fb.com") -> "Facebook"
