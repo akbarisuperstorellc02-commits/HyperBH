@@ -19,6 +19,9 @@ import java.io.File
 import java.io.IOException
 import org.json.JSONArray
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 data class YtDlpDownloadUi(
     val id: Long,
@@ -33,6 +36,8 @@ data class YtDlpDownloadUi(
 )
 
 data class YtDlpFormat(val formatId: String, val label: String, val height: Int, val ext: String)
+interface YtDlpControlCallback { fun checkpoint(): Boolean }
+
 
 /**
  * Independent yt-dlp queue. It never calls MdmNative and never mutates the native
@@ -44,6 +49,7 @@ object YtDlpEngineManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ids = AtomicLong(System.currentTimeMillis())
     private val slots = Semaphore(2)
+    private val controls = ConcurrentHashMap<Long, YtDlpJobControl>()
     private val mutableDownloads = MutableStateFlow<List<YtDlpDownloadUi>>(emptyList())
     val downloads = mutableDownloads.asStateFlow()
 
@@ -65,11 +71,14 @@ object YtDlpEngineManager {
             File(baseDirectory).absolutePath
         }
         mutableDownloads.update { (listOf(YtDlpDownloadUi(id, url, safeCategory, outputDirectory)) + it).take(50) }
+        val control = YtDlpJobControl()
+        controls[id] = control
 
         scope.launch {
             update(id) { it.copy(status = "Waiting for yt-dlp slot") }
             try {
                 slots.withPermit {
+                    if (!control.checkpoint()) throw YtDlpCancelledException()
                     update(id) { it.copy(status = "Initializing Android runtime") }
                     val directory = File(outputDirectory)
                     if (!directory.exists() && !directory.mkdirs()) {
@@ -112,6 +121,7 @@ object YtDlpEngineManager {
                                 File(directory, "%(title)s [%(id)s].%(ext)s").absolutePath,
                                 formatId,
                                 callback,
+                                control,
                                 8
                             ).toJava(Int::class.javaObjectType)
                     }
@@ -128,6 +138,21 @@ object YtDlpEngineManager {
     }
 
     
+    fun pause(id: Long) {
+        controls[id]?.pause()
+        update(id) { it.copy(status = "Paused", speedBytesPerSecond = 0L) }
+    }
+
+    fun resume(id: Long) {
+        controls[id]?.resume()
+        update(id) { it.copy(status = "Downloading") }
+    }
+
+    fun cancel(id: Long) {
+        controls[id]?.cancel()
+        update(id) { it.copy(status = "Stopping") }
+    }
+
     suspend fun listFormats(context: Context, url: String): List<YtDlpFormat> =
         withContext(Dispatchers.IO) {
             YtDlp.init(context.applicationContext)
@@ -261,6 +286,25 @@ class BeegIE(InfoExtractor):
         }
         return (value * multiplier).toLong().coerceAtLeast(0L)
     }
+
+    private class YtDlpJobControl : YtDlpControlCallback {
+        private val lock = ReentrantLock()
+        private val changed = lock.newCondition()
+        @Volatile private var paused = false
+        @Volatile private var cancelled = false
+
+        fun pause() = lock.withLock { paused = true }
+        fun resume() = lock.withLock { paused = false; changed.signalAll() }
+        fun cancel() = lock.withLock { cancelled = true; paused = false; changed.signalAll() }
+        fun isCancelled(): Boolean = cancelled
+
+        override fun checkpoint(): Boolean = lock.withLock {
+            while (paused && !cancelled) changed.await()
+            !cancelled
+        }
+    }
+
+    private class YtDlpCancelledException : Exception("Download cancelled")
 
     private inline fun update(id: Long, transform: (YtDlpDownloadUi) -> YtDlpDownloadUi) {
         mutableDownloads.update { list -> list.map { if (it.id == id) transform(it) else it } }
