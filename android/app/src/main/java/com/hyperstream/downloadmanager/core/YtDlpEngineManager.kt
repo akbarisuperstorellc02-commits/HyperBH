@@ -31,12 +31,18 @@ data class YtDlpDownloadUi(
     val progress: Float = 0f,
     val etaSeconds: Long? = null,
     val speedBytesPerSecond: Long = 0L,
+    val activeFragments: Int = 0,
+    val fragmentConcurrency: Int = 8,
+    val outputFilePath: String? = null,
     val status: String = "Queued",
     val errorMessage: String? = null
 )
 
 data class YtDlpFormat(val formatId: String, val label: String, val height: Int, val ext: String)
-interface YtDlpControlCallback { fun checkpoint(): Boolean }
+interface YtDlpControlCallback {
+    fun checkpoint(): Boolean
+    fun reportMetrics(speedBytesPerSecond: Int, fragmentIndex: Int, fragmentCount: Int, outputPath: String)
+}
 
 
 /**
@@ -61,7 +67,8 @@ object YtDlpEngineManager {
         baseDirectory: String,
         category: String,
         useCategoryFolders: Boolean,
-        formatId: String = "best"
+        formatId: String = "best",
+        fragmentConcurrency: Int = 8
     ): Long {
         val id = ids.incrementAndGet()
         val safeCategory = category.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().ifBlank { "Video" }
@@ -70,8 +77,11 @@ object YtDlpEngineManager {
         } else {
             File(baseDirectory).absolutePath
         }
-        mutableDownloads.update { (listOf(YtDlpDownloadUi(id, url, safeCategory, outputDirectory)) + it).take(50) }
-        val control = YtDlpJobControl()
+        val effectiveFragmentConcurrency = fragmentConcurrency.coerceIn(1, 128)
+        mutableDownloads.update {
+            (listOf(YtDlpDownloadUi(id, url, safeCategory, outputDirectory, fragmentConcurrency = effectiveFragmentConcurrency)) + it).take(50)
+        }
+        val control = YtDlpJobControl(id)
         controls[id] = control
 
         scope.launch {
@@ -125,7 +135,7 @@ object YtDlpEngineManager {
                                 formatId,
                                 callback,
                                 control,
-                                8
+                                effectiveFragmentConcurrency
                             ).toJava(Int::class.javaObjectType)
                     }
                     if (responseCode != 0) {
@@ -163,7 +173,16 @@ object YtDlpEngineManager {
 
     fun cancel(id: Long) {
         controls[id]?.cancel()
-        update(id) { it.copy(status = "Stopping") }
+        update(id) { it.copy(status = "Stopping", speedBytesPerSecond = 0L) }
+    }
+
+    fun remove(id: Long, deleteFile: Boolean) {
+        val item = mutableDownloads.value.firstOrNull { it.id == id } ?: return
+        if (item.status !in setOf("Completed", "Failed", "Cancelled")) return
+        if (deleteFile) item.outputFilePath?.let { path ->
+            runCatching { File(path).takeIf { it.isFile }?.delete() }
+        }
+        mutableDownloads.update { list -> list.filterNot { it.id == id } }
     }
 
     suspend fun listFormats(context: Context, url: String): List<YtDlpFormat> =
@@ -300,7 +319,7 @@ class BeegIE(InfoExtractor):
         return (value * multiplier).toLong().coerceAtLeast(0L)
     }
 
-    private class YtDlpJobControl : YtDlpControlCallback {
+    private class YtDlpJobControl(private val downloadId: Long) : YtDlpControlCallback {
         private val lock = ReentrantLock()
         private val changed = lock.newCondition()
         @Volatile private var paused = false
@@ -314,6 +333,18 @@ class BeegIE(InfoExtractor):
         override fun checkpoint(): Boolean = lock.withLock {
             while (paused && !cancelled) changed.await()
             !cancelled
+        }
+
+        override fun reportMetrics(speedBytesPerSecond: Int, fragmentIndex: Int, fragmentCount: Int, outputPath: String) {
+            mutableDownloads.update { list ->
+                list.map { item ->
+                    if (item.id == downloadId) item.copy(
+                        speedBytesPerSecond = speedBytesPerSecond.coerceAtLeast(0).toLong(),
+                        activeFragments = if (fragmentCount > 0) 1 else 0,
+                        outputFilePath = outputPath.takeIf { it.isNotBlank() } ?: item.outputFilePath
+                    ) else item
+                }
+            }
         }
     }
 
