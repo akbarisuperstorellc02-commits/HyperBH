@@ -2,6 +2,8 @@ package com.hyperstream.downloadmanager.core
 
 import android.content.Context
 import dev.ffmpegkit_maintained.ytdlp.DownloadProgressCallback
+import dev.ffmpegkit_maintained.ytdlp.LogCallback
+import com.chaquo.python.Python
 import dev.ffmpegkit_maintained.ytdlp.YtDlp
 import dev.ffmpegkit_maintained.ytdlp.YtDlpException
 import dev.ffmpegkit_maintained.ytdlp.YtDlpRequest
@@ -26,6 +28,7 @@ data class YtDlpDownloadUi(
     val outputDirectory: String,
     val progress: Float = 0f,
     val etaSeconds: Long? = null,
+    val speedBytesPerSecond: Long = 0L,
     val status: String = "Queued",
     val errorMessage: String? = null
 )
@@ -82,11 +85,15 @@ object YtDlpEngineManager {
                     // Ship a site-specific Beeg extractor plugin without modifying the
                     // bundled yt-dlp package or the native HyperBH download engine.
                     val pluginDirectory = ensureBeegPlugin(context)
+                    // The Android wrapper silently ignores unknown CLI flags such as --plugin-dirs.
+                    // Register the private plugin parent on Python's import path instead.
+                    Python.getInstance().getModule("sys").get("path")
+                        .callAttr("insert", 0, pluginDirectory.absolutePath)
+
                     val request = YtDlpRequest(url)
                         .setOutputTemplate(File(directory, "%(title)s [%(id)s].%(ext)s").absolutePath)
                         .addOption("-f", "best")
                         .addOption("--no-playlist")
-                        .addOption("--plugin-dirs", pluginDirectory.absolutePath)
 
                     val callback = DownloadProgressCallback { progress, etaSeconds, _ ->
                         mutableDownloads.update { list ->
@@ -100,16 +107,26 @@ object YtDlpEngineManager {
                         }
                     }
 
+                    val logCallback = LogCallback { _, message ->
+                        val speed = parseSpeedBytesPerSecond(message)
+                        if (speed > 0L) {
+                            mutableDownloads.update { list ->
+                                list.map { item ->
+                                    if (item.id == id) item.copy(speedBytesPerSecond = speed) else item
+                                }
+                            }
+                        }
+                    }
                     val response = withContext(Dispatchers.IO) {
-                        YtDlp.execute(request, callback)
+                        YtDlp.executeDebug(request, logCallback, callback).get()
                     }
                     if (!response.isSuccess) {
                         throw YtDlpException("yt-dlp exited with code ${response.exitCode}")
                     }
-                    update(id) { it.copy(progress = 100f, etaSeconds = 0L, status = "Completed") }
+                    update(id) { it.copy(progress = 100f, etaSeconds = 0L, speedBytesPerSecond = 0L, status = "Completed") }
                 }
             } catch (error: Exception) {
-                update(id) { it.copy(status = "Failed", errorMessage = error.message ?: "yt-dlp download failed") }
+                update(id) { it.copy(status = "Failed", speedBytesPerSecond = 0L, errorMessage = error.message ?: "yt-dlp download failed") }
             }
         }
         return id
@@ -189,6 +206,23 @@ class BeegIE(InfoExtractor):
 """
         File(extractorDir, "beeg.py").writeText(plugin, Charsets.UTF_8)
         return root
+    }
+
+    /** Parse the actual transfer speed reported by yt-dlp's progress logger. */
+    internal fun parseSpeedBytesPerSecond(line: String): Long {
+        val match = Regex("""\\bat\\s+([0-9]+(?:\\.[0-9]+)?)\\s*(B|kB|MB|GB|KiB|MiB|GiB)/s\\b""").find(line) ?: return 0L
+        val value = match.groupValues[1].toDoubleOrNull() ?: return 0L
+        val multiplier = when (match.groupValues[2]) {
+            "B" -> 1.0
+            "kB" -> 1_000.0
+            "MB" -> 1_000_000.0
+            "GB" -> 1_000_000_000.0
+            "KiB" -> 1_024.0
+            "MiB" -> 1_048_576.0
+            "GiB" -> 1_073_741_824.0
+            else -> return 0L
+        }
+        return (value * multiplier).toLong().coerceAtLeast(0L)
     }
 
     private inline fun update(id: Long, transform: (YtDlpDownloadUi) -> YtDlpDownloadUi) {
