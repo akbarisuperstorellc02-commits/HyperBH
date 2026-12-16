@@ -182,8 +182,15 @@ object YtDlpEngineManager {
         val item = mutableDownloads.value.firstOrNull { it.id == id } ?: return
         if (item.status !in setOf("Completed", "Failed", "Cancelled")) return
         if (deleteFile) {
+            val root = runCatching { File(item.outputDirectory).canonicalFile }.getOrNull()
             listOfNotNull(item.outputFilePath, item.outputTempFilePath).distinct().forEach { path ->
-                runCatching { File(path).takeIf { it.isFile }?.delete() }
+                runCatching {
+                    val candidate = File(path).canonicalFile
+                    // Never allow a queue cleanup action to delete outside this job's folder.
+                    if (root != null && candidate.path.startsWith(root.path + File.separator)) {
+                        candidate.deleteRecursively()
+                    }
+                }
             }
         }
         mutableDownloads.update { list -> list.filterNot { it.id == id } }
