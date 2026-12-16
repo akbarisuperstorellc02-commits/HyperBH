@@ -353,7 +353,7 @@ private fun VideoGrabberBrowserContent(
                                                 }
                                             }
                                         }.distinct().take(200)
-                                        if (found.isNotEmpty()) onPageLinksDetected(found)
+                                        onPageLinksDetected(found)
                                     } catch (_: Exception) {
                                         // Keep single-link download available when a site blocks page inspection.
                                     }
