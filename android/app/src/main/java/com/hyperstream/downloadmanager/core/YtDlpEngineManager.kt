@@ -87,7 +87,7 @@ object YtDlpEngineManager {
                     val pluginDirectory = ensureBeegPlugin(context)
                     // The Android wrapper silently ignores unknown CLI flags such as --plugin-dirs.
                     // Register the private plugin parent on Python's import path instead.
-                    Python.getInstance().getModule("sys").get("path")
+                    (Python.getInstance().getModule("sys").get("path") ?: throw IllegalStateException("Python sys.path is unavailable"))
                         .callAttr("insert", 0, pluginDirectory.absolutePath)
 
                     val request = YtDlpRequest(url)
