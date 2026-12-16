@@ -270,6 +270,74 @@ fun DownloadsScreen(
             )
         }
 
+        // Independent engine selector for the next download. The native engine remains available.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                text = when (state.settings.localeCode) {
+                    "fa-AF", "fa" -> "موتور دانلود برای دانلود جدید"
+                    "ps" -> "د نوي ډاونلوډ لپاره انجن"
+                    "ar" -> "محرك التنزيل للتحميل الجديد"
+                    else -> "Engine for new download"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "native" to when (state.settings.localeCode) {
+                        "fa-AF", "fa" -> "موتور اصلی HyperBH"
+                        "ps" -> "اصلي HyperBH انجن"
+                        "ar" -> "محرك HyperBH الأساسي"
+                        else -> "HyperBH engine"
+                    },
+                    "ytdlp" to "yt-dlp"
+                ).forEach { (engine, label) ->
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selectedDownloadEngine == engine) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surface,
+                        border = if (selectedDownloadEngine == engine) null
+                            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.clickable { onSelectDownloadEngine(engine) }
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            color = if (selectedDownloadEngine == engine) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (selectedDownloadEngine == engine) FontWeight.Bold
+                                else FontWeight.Medium,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+            Text(
+                text = when (state.settings.localeCode) {
+                    "fa-AF", "fa" -> if (selectedDownloadEngine == "ytdlp")
+                        "دانلود بعدی با yt-dlp و در صف جداگانه انجام می‌شود؛ موتور اصلی تغییر نمی‌کند."
+                    else "دانلود بعدی با موتور اصلی HyperBH انجام می‌شود."
+                    "ps" -> if (selectedDownloadEngine == "ytdlp")
+                        "راتلونکی ډاونلوډ د yt-dlp په جلا کتار کې کېږي؛ اصلي انجن نه بدلېږي."
+                    else "راتلونکی ډاونلوډ د HyperBH له اصلي انجن سره کېږي."
+                    "ar" -> if (selectedDownloadEngine == "ytdlp")
+                        "سيتم التنزيل التالي عبر yt-dlp في قائمة منفصلة؛ لن يتغير المحرك الأساسي."
+                    else "سيتم التنزيل التالي عبر محرك HyperBH الأساسي."
+                    else -> if (selectedDownloadEngine == "ytdlp")
+                        "The next download uses the separate yt-dlp queue. The main engine is unchanged."
+                    else "The next download uses the original HyperBH engine."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
         // PDM Speedometer Hero Card rendered via A2UI Surface Renderer
         A2uiSurfaceRenderer(
             surface = heroSurface,
@@ -340,74 +408,6 @@ fun DownloadsScreen(
                     }
                 }
             }
-        }
-
-        // Independent engine selector for the next download. The native engine remains available.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Text(
-                text = when (state.settings.localeCode) {
-                    "fa-AF", "fa" -> "موتور دانلود برای دانلود جدید"
-                    "ps" -> "د نوي ډاونلوډ لپاره انجن"
-                    "ar" -> "محرك التنزيل للتحميل الجديد"
-                    else -> "Engine for new download"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    "native" to when (state.settings.localeCode) {
-                        "fa-AF", "fa" -> "موتور اصلی HyperBH"
-                        "ps" -> "اصلي HyperBH انجن"
-                        "ar" -> "محرك HyperBH الأساسي"
-                        else -> "HyperBH engine"
-                    },
-                    "ytdlp" to "yt-dlp"
-                ).forEach { (engine, label) ->
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (selectedDownloadEngine == engine) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surface,
-                        border = if (selectedDownloadEngine == engine) null
-                            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.clickable { onSelectDownloadEngine(engine) }
-                    ) {
-                        Text(
-                            text = label,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            color = if (selectedDownloadEngine == engine) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = if (selectedDownloadEngine == engine) FontWeight.Bold
-                                else FontWeight.Medium,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-            Text(
-                text = when (state.settings.localeCode) {
-                    "fa-AF", "fa" -> if (selectedDownloadEngine == "ytdlp")
-                        "دانلود بعدی با yt-dlp و در صف جداگانه انجام می‌شود؛ موتور اصلی تغییر نمی‌کند."
-                    else "دانلود بعدی با موتور اصلی HyperBH انجام می‌شود."
-                    "ps" -> if (selectedDownloadEngine == "ytdlp")
-                        "راتلونکی ډاونلوډ د yt-dlp په جلا کتار کې کېږي؛ اصلي انجن نه بدلېږي."
-                    else "راتلونکی ډاونلوډ د HyperBH له اصلي انجن سره کېږي."
-                    "ar" -> if (selectedDownloadEngine == "ytdlp")
-                        "سيتم التنزيل التالي عبر yt-dlp في قائمة منفصلة؛ لن يتغير المحرك الأساسي."
-                    else "سيتم التنزيل التالي عبر محرك HyperBH الأساسي."
-                    else -> if (selectedDownloadEngine == "ytdlp")
-                        "The next download uses the separate yt-dlp queue. The main engine is unchanged."
-                    else "The next download uses the original HyperBH engine."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
 
         // PDM-style Filter Pills with live counts
