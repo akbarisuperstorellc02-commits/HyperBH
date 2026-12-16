@@ -493,7 +493,7 @@ fun HyperBHAppContent(
                             activePickerUrl = null
                             onClearPendingSharedUrl()
                         },
-                        onStartYtDlpDownload = { videoPageUrl, cat, formatId ->
+                        onStartYtDlpDownload = { videoPageUrl, cat, formatId, fragmentConcurrency ->
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = videoPageUrl,
@@ -501,7 +501,7 @@ fun HyperBHAppContent(
                                 category = cat,
                                 useCategoryFolders = state.settings.useCategoryFolders,
                                 formatId = formatId,
-                                fragmentConcurrency = state.settings.maxConnections.coerceIn(1, 128)
+                                fragmentConcurrency = fragmentConcurrency
                             )
                             selectedTab = 0
                             activePickerUrl = null
