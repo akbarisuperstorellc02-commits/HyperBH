@@ -545,7 +545,23 @@ private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("yt-dlp", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Text(item.status, style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.status, style = MaterialTheme.typography.labelMedium)
+                    if (item.status !in setOf("Completed", "Failed", "Cancelled", "Stopping")) {
+                        IconButton(onClick = {
+                            if (item.status == "Paused") YtDlpEngineManager.resume(item.id)
+                            else YtDlpEngineManager.pause(item.id)
+                        }) {
+                            Icon(
+                                imageVector = if (item.status == "Paused") Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (item.status == "Paused") "Resume yt-dlp" else "Pause yt-dlp"
+                            )
+                        }
+                        IconButton(onClick = { YtDlpEngineManager.cancel(item.id) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Stop yt-dlp")
+                        }
+                    }
+                }
             }
             Text(
                 item.url,
@@ -575,7 +591,7 @@ private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "Separate yt-dlp queue • pause/stop controls are not provided by the current runtime wrapper.",
+                "Separate yt-dlp queue • pause takes effect at the next transfer checkpoint.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
