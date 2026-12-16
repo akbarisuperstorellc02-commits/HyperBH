@@ -31,9 +31,11 @@ data class YtDlpDownloadUi(
     val progress: Float = 0f,
     val etaSeconds: Long? = null,
     val speedBytesPerSecond: Long = 0L,
-    val activeFragments: Int = 0,
+    val currentFragmentIndex: Int = 0,
+    val totalFragments: Int = 0,
     val fragmentConcurrency: Int = 8,
     val outputFilePath: String? = null,
+    val outputTempFilePath: String? = null,
     val status: String = "Queued",
     val errorMessage: String? = null
 )
@@ -41,7 +43,7 @@ data class YtDlpDownloadUi(
 data class YtDlpFormat(val formatId: String, val label: String, val height: Int, val ext: String)
 interface YtDlpControlCallback {
     fun checkpoint(): Boolean
-    fun reportMetrics(speedBytesPerSecond: Int, fragmentIndex: Int, fragmentCount: Int, outputPath: String)
+    fun reportMetrics(speedBytesPerSecond: Int, fragmentIndex: Int, fragmentCount: Int, outputPath: String, tempPath: String)
 }
 
 
@@ -179,8 +181,10 @@ object YtDlpEngineManager {
     fun remove(id: Long, deleteFile: Boolean) {
         val item = mutableDownloads.value.firstOrNull { it.id == id } ?: return
         if (item.status !in setOf("Completed", "Failed", "Cancelled")) return
-        if (deleteFile) item.outputFilePath?.let { path ->
-            runCatching { File(path).takeIf { it.isFile }?.delete() }
+        if (deleteFile) {
+            listOfNotNull(item.outputFilePath, item.outputTempFilePath).distinct().forEach { path ->
+                runCatching { File(path).takeIf { it.isFile }?.delete() }
+            }
         }
         mutableDownloads.update { list -> list.filterNot { it.id == id } }
     }
@@ -335,13 +339,15 @@ class BeegIE(InfoExtractor):
             !cancelled
         }
 
-        override fun reportMetrics(speedBytesPerSecond: Int, fragmentIndex: Int, fragmentCount: Int, outputPath: String) {
+        override fun reportMetrics(speedBytesPerSecond: Int, fragmentIndex: Int, fragmentCount: Int, outputPath: String, tempPath: String) {
             mutableDownloads.update { list ->
                 list.map { item ->
                     if (item.id == downloadId) item.copy(
                         speedBytesPerSecond = speedBytesPerSecond.coerceAtLeast(0).toLong(),
-                        activeFragments = if (fragmentCount > 0) 1 else 0,
-                        outputFilePath = outputPath.takeIf { it.isNotBlank() } ?: item.outputFilePath
+                        currentFragmentIndex = fragmentIndex.coerceAtLeast(0),
+                        totalFragments = fragmentCount.coerceAtLeast(0),
+                        outputFilePath = outputPath.takeIf { it.isNotBlank() } ?: item.outputFilePath,
+                        outputTempFilePath = tempPath.takeIf { it.isNotBlank() } ?: item.outputTempFilePath
                     ) else item
                 }
             }
