@@ -9,28 +9,78 @@ import yt_dlp
 
 
 def _format_rows(info):
+    """Return selectable formats, keeping audio paired with video-only streams."""
     rows = []
+    seen = set()
     for item in info.get("formats") or []:
-        format_id = str(item.get("format_id") or "")
-        if not format_id:
+        raw_id = str(item.get("format_id") or "")
+        if not raw_id:
             continue
+
         height = int(item.get("height") or 0)
         ext = str(item.get("ext") or "")
         note = str(item.get("format_note") or "")
+        has_video = item.get("vcodec") not in (None, "none")
+        has_audio = item.get("acodec") not in (None, "none")
+
+        # A video-only format must be paired with the best available audio.
+        # Keep a fallback to the selected stream in case the site has no audio track.
+        selectable_id = raw_id if has_audio or not has_video else "%s+bestaudio/%s" % (raw_id, raw_id)
+        if selectable_id in seen:
+            continue
+        seen.add(selectable_id)
+
         resolution = str(item.get("resolution") or (str(height) + "p" if height else "Audio"))
-        label = " • ".join(part for part in (resolution, ext, note) if part)
+        media_kind = "Video + audio" if has_video and has_audio else ("Video + best audio" if has_video else "Audio")
+        label = " • ".join(part for part in (resolution, ext, note, media_kind) if part)
         rows.append({
-            "format_id": format_id,
-            "label": label or format_id,
+            "format_id": selectable_id,
+            "label": label or selectable_id,
             "ext": ext,
             "height": height,
             "note": note,
-            "has_video": item.get("vcodec") not in (None, "none"),
-            "has_audio": item.get("acodec") not in (None, "none"),
+            "has_video": has_video,
+            "has_audio": has_audio,
         })
-    rows.sort(key=lambda row: (row["height"] > 0, row["height"], row["has_audio"]), reverse=True)
-    return rows
 
+    # Some direct media URLs are represented by a single top-level format instead
+    # of an entries[] formats list. Expose that source rather than an empty picker.
+    if not rows and info.get("url"):
+        ext = str(info.get("ext") or "")
+        height = int(info.get("height") or 0)
+        resolution = str(info.get("resolution") or (str(height) + "p" if height else "Original media"))
+        rows.append({
+            "format_id": "best",
+            "label": " • ".join(part for part in (resolution, ext, "Original media") if part),
+            "ext": ext,
+            "height": height,
+            "note": "",
+            "has_video": info.get("vcodec") not in (None, "none"),
+            "has_audio": info.get("acodec") not in (None, "none"),
+        })
+
+    # Audio-only option is always useful when the extractor exposes audio.
+    if any(row["has_audio"] for row in rows):
+        rows.append({
+            "format_id": "bestaudio/best",
+            "label": "Audio only • Best available",
+            "ext": "m4a",
+            "height": 0,
+            "note": "Audio only",
+            "has_video": False,
+            "has_audio": True,
+        })
+
+    rows.sort(
+        key=lambda row: (
+            row["height"] > 0,
+            row["height"],
+            row["has_video"] and row["has_audio"],
+            row["has_audio"],
+        ),
+        reverse=True,
+    )
+    return rows
 
 def list_formats_json(url):
     options = {
