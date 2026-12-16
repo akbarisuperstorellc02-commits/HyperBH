@@ -154,6 +154,14 @@ fun NewDownloadSheet(
             }
         }
         isProbing = false
+        // If the native extractor could not resolve a video page to a real media stream,
+        // automatically hand the original page URL to the independent yt-dlp engine.
+        if (target.kind == LinkKind.VIDEO_STREAM_PAGE && meta?.isSocialVideo != true &&
+            onStartYtDlpDownload != null
+        ) {
+            selectedEngine = "ytdlp"
+            onEngineSelected?.invoke("ytdlp")
+        }
     }
 
     val fallbackName = remember(trimmedUrl, initialRequest?.fileName, initialRequest?.mimeType) {
