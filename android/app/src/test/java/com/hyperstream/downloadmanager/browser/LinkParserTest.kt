@@ -27,6 +27,10 @@ class LinkParserTest {
     fun identifiesVideoPagesVsDirectArchives() {
         val yt = LinkParser.extractDownloadableTarget("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
         assertEquals(LinkKind.VIDEO_STREAM_PAGE, yt?.kind)
+
+        val beeg = LinkParser.extractDownloadableTarget("https://beeg.com/-0862688532009639")
+        assertEquals(LinkKind.VIDEO_STREAM_PAGE, beeg?.kind)
+        assertEquals("Beeg", LinkParser.detectPlatformName(beeg!!.uri))
     }
 
     @Test
