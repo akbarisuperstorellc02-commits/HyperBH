@@ -361,7 +361,7 @@ fun NewDownloadSheet(
                         formatsError?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-
+                    }
                 }
             }
 
