@@ -34,8 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 object HyperBHCredits {
-    const val HEADLINE = "Created by Ahnaf Hasan Susmith with Antigravity"
-    const val CREATOR_NAME = "Ahnaf Hasan Susmith"
+    const val HEADLINE = "Created by Muhammad Bh with Antigravity"
+    const val CREATOR_NAME = "Muhammad Bh"
     const val BUILT_WITH = "Antigravity"
     const val CREATOR_EMAIL = "Muhammadbh904@gmail.com"
     const val SUPPORT_PHONE = "+93795491191"
