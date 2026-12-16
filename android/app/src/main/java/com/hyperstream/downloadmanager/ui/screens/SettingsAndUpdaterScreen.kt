@@ -57,9 +57,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.hyperstream.downloadmanager.core.MdmUiState
 import com.hyperstream.downloadmanager.core.SettingsUi
 import com.hyperstream.downloadmanager.ui.theme.MdmThemeStyle
-import com.hyperstream.downloadmanager.updater.UpdateChannel
-import com.hyperstream.downloadmanager.updater.UpdateChannelManager
-import com.hyperstream.downloadmanager.updater.UpdateCheckResult
 import kotlinx.coroutines.launch
 
 internal fun isBatteryOptimizationIgnored(context: Context): Boolean {
@@ -151,8 +148,6 @@ fun SettingsAndUpdaterScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var shizukuStatusMessage by remember { mutableStateOf<String?>(null) }
-    var updateResult by remember { mutableStateOf<UpdateCheckResult>(UpdateCheckResult.Idle) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
     var customDirInput by remember(s.defaultDownloadDir) { mutableStateOf(s.defaultDownloadDir) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
     var allFilesAccessGranted by remember { mutableStateOf(isAllFilesAccessGranted(context)) }
@@ -189,12 +184,6 @@ fun SettingsAndUpdaterScreen(
                     requestAllFilesAccess(context)
                 }
             }
-        }
-    }
-
-    (updateResult as? UpdateCheckResult.UpdateAvailable)?.let { upd ->
-        if (showUpdateDialog) {
-            UpdateDialog(update = upd, onDismiss = { showUpdateDialog = false })
         }
     }
 
@@ -472,157 +461,26 @@ fun SettingsAndUpdaterScreen(
             }
         }
 
-        // 2. Upstream Sync & In-App Update Checker
+        // 2. App information and direct developer contact.
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = localize("App Updates & Upstream Sync"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Current Installed Version: v${com.hyperstream.downloadmanager.BuildConfig.VERSION_NAME}\nUpdate Channel determines which releases you receive from GitHub.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = s.updateChannel == "stable",
-                            onClick = {
-                                onUpdateSettings { it.copy(updateChannel = "stable") }
-                                updateResult = UpdateCheckResult.Idle
-                            },
-                            label = { Text(localize("Stable Channel")) }
-                        )
-                        FilterChip(
-                            selected = s.updateChannel == "nightly",
-                            onClick = {
-                                onUpdateSettings { it.copy(updateChannel = "nightly") }
-                                updateResult = UpdateCheckResult.Idle
-                            },
-                            label = { Text(localize("Nightly / Bug-Fix")) }
-                        )
-                    }
-
-                    // Check for Updates Action Button
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    updateResult = UpdateCheckResult.Checking
-                                    val channel = if (s.updateChannel == "nightly") {
-                                        UpdateChannel.NIGHTLY_BUGFIX
-                                    } else {
-                                        UpdateChannel.STABLE
-                                    }
-                                    updateResult = UpdateChannelManager.checkForUpdates(
-                                        currentVersion = com.hyperstream.downloadmanager.BuildConfig.VERSION_NAME,
-                                        channel = channel
-                                    )
-                                }
-                            },
-                            enabled = updateResult !is UpdateCheckResult.Checking
-                        ) {
-                            if (updateResult is UpdateCheckResult.Checking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Text(localize(" Checking..."), modifier = Modifier.padding(start = 8.dp))
-                            } else {
-                                Text(localize("Check for Updates"))
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = localize("HyperBH App Information"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(text = "HyperBH v${com.hyperstream.downloadmanager.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+                    Text(text = localize("For app updates, questions, and support, contact the developer directly by email."), style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = {
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:Muhammadbh904@gmail.com")).apply {
+                                putExtra(Intent.EXTRA_SUBJECT, "HyperBH Support")
                             }
+                            context.startActivity(intent)
+                        }.onFailure {
+                            Toast.makeText(context, "No email app is available", Toast.LENGTH_SHORT).show()
                         }
-                    }
-
-                    // Update Result Display Banner
-                    when (val res = updateResult) {
-                        is UpdateCheckResult.Checking -> {
-                            Text(
-                                text = localize("Connecting to GitHub Releases API..."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        is UpdateCheckResult.UpToDate -> {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(
-                                        text = "✓ Up to date (v${res.currentVersion})",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        text = "Checked at ${res.checkedAt}. No new updates available on ${s.updateChannel} channel.",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                        is UpdateCheckResult.UpdateAvailable -> {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = "🚀 Update Available: ${res.releaseName}",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        text = "Tag: ${res.tagName} ${if (res.isPrerelease) "(Pre-release)" else "(Stable)"}",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    if (res.releaseNotes.isNotBlank()) {
-                                        val notes = com.hyperstream.downloadmanager.updater.ApkSelfUpdater.plainReleaseNotes(res.releaseNotes)
-                                        Text(
-                                            text = notes.take(300) + if (notes.length > 300) "..." else "",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { showUpdateDialog = true }) {
-                                            Text(localize("Update now"))
-                                        }
-                                        if (s.shizukuEnabled) {
-                                            OutlinedButton(onClick = {
-                                                shizukuStatusMessage = onSilentSelfUpdate()
-                                            }) {
-                                                Text(localize("Silent Install via Shizuku"))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        is UpdateCheckResult.Error -> {
-                            Text(
-                                text = "Update check failed: ${res.message}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        UpdateCheckResult.Idle -> {
-                            // No status yet
-                        }
-                    }
+                    }) { Text("Muhammadbh904@gmail.com") }
                 }
             }
         }
-
         // 3. Optional Shizuku Integration
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
