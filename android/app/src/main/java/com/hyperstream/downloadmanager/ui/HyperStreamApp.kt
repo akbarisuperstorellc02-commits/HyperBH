@@ -536,14 +536,15 @@ fun HyperBHAppContent(
                         },
                         initialEngine = selectedDownloadEngine,
                         onEngineSelected = { selectedDownloadEngine = it },
-                        onStartYtDlpDownload = { url, cat, formatId ->
+                        onStartYtDlpDownload = { url, cat, formatId, fragmentConcurrency ->
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = url,
                                 baseDirectory = state.settings.defaultDownloadDir,
                                 category = cat,
                                 useCategoryFolders = state.settings.useCategoryFolders,
-                                formatId = formatId
+                                formatId = formatId,
+                                fragmentConcurrency = fragmentConcurrency
                             )
                             selectedTab = 0
                         },
