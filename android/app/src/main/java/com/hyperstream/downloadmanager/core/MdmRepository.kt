@@ -82,13 +82,15 @@ class MdmRepository(
                 parsed.settings.copy(
                     themeId = currentSettings.themeId,
                     darkMode = currentSettings.darkMode,
-                    localeCode = currentSettings.localeCode
+                    localeCode = currentSettings.localeCode,
+                    defaultDownloadDir = normalizeDownloadDirectory(parsed.settings.defaultDownloadDir)
                 )
             } else {
                 parsed.settings.copy(
                     themeId = "obsidian",
                     darkMode = "dark",
-                    localeCode = currentSettings.localeCode
+                    localeCode = currentSettings.localeCode,
+                    defaultDownloadDir = normalizeDownloadDirectory(parsed.settings.defaultDownloadDir)
                 )
             }
             _uiState.value = parsed.copy(settings = effectiveSettings)
@@ -251,7 +253,10 @@ class MdmRepository(
     fun updateSettings(transform: (SettingsUi) -> SettingsUi) {
         _uiState.update { state ->
             val next = transform(state.settings).let {
-                it.copy(maxConnections = it.maxConnections.coerceIn(1, 128))
+                it.copy(
+                    maxConnections = it.maxConnections.coerceIn(1, 128),
+                    defaultDownloadDir = normalizeDownloadDirectory(it.defaultDownloadDir)
+                )
             }
             if (next.localeCode != state.settings.localeCode) persistLocaleCode(next.localeCode)
             MdmNative.safeExecuteCommand(
@@ -264,6 +269,19 @@ class MdmRepository(
     companion object {
         /** Public folder where finished files land (Video/, Music/, Programs/ …). */
         const val DEFAULT_DOWNLOADS_DIR = "/storage/emulated/0/Download/HyperBH"
+
+        /**
+         * Migrate legacy HyperStream folder names without changing unrelated custom paths.
+         * This is applied both to settings loaded from the native engine and to every update.
+         */
+        private fun normalizeDownloadDirectory(path: String): String {
+            val candidate = path.trim().ifBlank { DEFAULT_DOWNLOADS_DIR }
+            return candidate
+                .replace("/HyperStream/", "/HyperBH/", ignoreCase = true)
+                .replace("/HyperStream", "/HyperBH", ignoreCase = true)
+                .replace("\\HyperStream\\", "\\HyperBH\\", ignoreCase = true)
+                .replace("\\HyperStream", "\\HyperBH", ignoreCase = true)
+        }
 
         @Volatile private var instance: MdmRepository? = null
 
