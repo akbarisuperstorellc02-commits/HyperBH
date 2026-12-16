@@ -31,6 +31,10 @@ class LinkParserTest {
         val beeg = LinkParser.extractDownloadableTarget("https://beeg.com/-0862688532009639")
         assertEquals(LinkKind.VIDEO_STREAM_PAGE, beeg?.kind)
         assertEquals("Beeg", LinkParser.detectPlatformName(beeg!!.uri))
+
+        val xvideos = LinkParser.extractDownloadableTarget("https://www.xvideos.com/video123/example")
+        assertEquals(LinkKind.VIDEO_STREAM_PAGE, xvideos?.kind)
+        assertEquals("XVideos", LinkParser.detectPlatformName(xvideos!!.uri))
     }
 
     @Test
