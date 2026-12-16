@@ -145,7 +145,7 @@ from yt_dlp.extractor.common import InfoExtractor
 
 class BeegIE(InfoExtractor):
     IE_NAME = "beeg"
-    _VALID_URL = r"https?://(?:www\\.)?beeg\\.com/(?:video/)?-?(?P<id>0?\\d+)(?:[/?#].*)?$"
+    _VALID_URL = r"https?://(?:www\.)?beeg\.com/(?:video/)?-?(?P<id>0?\d+)(?:[/?#].*)?$"
     _TESTS = [{
         "url": "https://beeg.com/-0862688532009639",
         "only_matching": True,
