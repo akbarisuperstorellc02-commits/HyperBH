@@ -106,6 +106,8 @@ fun DownloadsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var showFallbackAddSheet by remember { mutableStateOf(false) }
     var itemPendingDelete by remember { mutableStateOf<DownloadItemUi?>(null) }
+    var ytDlpItemPendingDelete by remember { mutableStateOf<YtDlpDownloadUi?>(null) }
+    var alsoDeleteYtDlpFile by remember { mutableStateOf(true) }
     var alsoDeleteFromStorage by remember { mutableStateOf(true) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
     var batteryPromptDismissed by remember { mutableStateOf(false) }
@@ -196,6 +198,37 @@ fun DownloadsScreen(
                 TextButton(onClick = { itemPendingDelete = null }) {
                     Text(localize("Cancel"))
                 }
+            }
+        )
+    }
+
+    ytDlpItemPendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { ytDlpItemPendingDelete = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(localize("Delete Download?"), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(localize("Remove this yt-dlp item from the download list?"))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { alsoDeleteYtDlpFile = !alsoDeleteYtDlpFile }
+                    ) {
+                        Checkbox(checked = alsoDeleteYtDlpFile, onCheckedChange = { alsoDeleteYtDlpFile = it })
+                        Text(localize("Also delete downloaded file from storage"))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    YtDlpEngineManager.remove(target.id, alsoDeleteYtDlpFile)
+                    ytDlpItemPendingDelete = null
+                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(localize("Delete"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { ytDlpItemPendingDelete = null }) { Text(localize("Cancel")) }
             }
         )
     }
@@ -511,7 +544,10 @@ fun DownloadsScreen(
                         )
                     }
                     items(ytDlpDownloads, key = { "yt-dlp-${it.id}" }) { ytItem ->
-                        YtDlpDownloadItemCard(ytItem)
+                        YtDlpDownloadItemCard(
+                            item = ytItem,
+                            onDelete = { ytDlpItemPendingDelete = ytItem }
+                        )
                     }
                 }
 
@@ -531,7 +567,7 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
+private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi, onDelete: () -> Unit) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -547,6 +583,11 @@ private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
                 Text("yt-dlp", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(item.status, style = MaterialTheme.typography.labelMedium)
+                    if (item.status in setOf("Completed", "Failed", "Cancelled")) {
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove yt-dlp download")
+                        }
+                    }
                     if (item.status !in setOf("Completed", "Failed", "Cancelled", "Stopping")) {
                         IconButton(onClick = {
                             if (item.status == "Paused") YtDlpEngineManager.resume(item.id)
@@ -575,7 +616,7 @@ private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "${item.progress.toInt()}%${if (item.speedBytesPerSecond > 0L) " • ${"%.2f".format(item.speedBytesPerSecond / 1_048_576.0)} MB/s" else ""} • ETA ${item.etaSeconds ?: 0}s",
+                    "${item.progress.toInt()}%${if (item.speedBytesPerSecond > 0L) " • ${"%.2f".format(item.speedBytesPerSecond / 1_048_576.0)} MB/s" else " • Speed calculating"} • ETA ${item.etaSeconds ?: 0}s • Fragment limit ${item.fragmentConcurrency}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
