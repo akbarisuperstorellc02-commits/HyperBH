@@ -110,6 +110,7 @@ fun NewDownloadSheet(
     var selectedYtDlpFormat by remember { mutableStateOf("best") }
     var formatsLoading by remember { mutableStateOf(false) }
     var formatsError by remember { mutableStateOf<String?>(null) }
+    var formatLookupAttempt by remember { mutableIntStateOf(0) }
     var formatMenuExpanded by remember { mutableStateOf(false) }
     val connectionChoices = listOf(16, 32, 64, 128)
     var selectedConnections by remember {
@@ -134,24 +135,7 @@ fun NewDownloadSheet(
         LinkParser.extractDownloadableTarget(trimmedUrl)
     }
 
-    // Load actual available yt-dlp formats when a video page is selected.
-    LaunchedEffect(selectedEngine, validTarget?.uri) {
-        ytDlpFormats = emptyList()
-        selectedYtDlpFormat = "best"
-        formatsError = null
-        val target = validTarget
-        if (selectedEngine == "ytdlp" && target?.kind == LinkKind.VIDEO_STREAM_PAGE) {
-            formatsLoading = true
-            try {
-                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, target.uri)
-                if (ytDlpFormats.isEmpty()) formatsError = "No separate formats were returned; best quality will be tried."
-            } catch (error: Exception) {
-                formatsError = error.message ?: "Could not list formats; best quality will be tried."
-            } finally {
-                formatsLoading = false
-            }
-        }
-    }
+    // Ask yt-dlp for formats using the ORIGINAL page URL, not a stream URL resolved by the native probe.\n    // This also supports direct media URLs, where yt-dlp may return a single source format.\n    LaunchedEffect(selectedEngine, validTarget?.uri, formatLookupAttempt) {\n        ytDlpFormats = emptyList()\n        selectedYtDlpFormat = "best"\n        formatsError = null\n        val target = validTarget\n        if (selectedEngine == "ytdlp" && target != null) {\n            formatsLoading = true\n            try {\n                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, target.uri)\n                if (ytDlpFormats.isEmpty()) formatsError = "yt-dlp returned no selectable formats. You can retry or use Best available."\n            } catch (error: Exception) {\n                formatsError = error.message ?: "Could not extract formats. Tap to retry."\n            } finally {\n                formatsLoading = false\n            }\n        }\n    }
 
     // 2. Automatically probe the server (or social video extractor) when a valid URL is present
     LaunchedEffect(trimmedUrl) {
@@ -358,8 +342,13 @@ fun NewDownloadSheet(
                                 }
                             }
                         }
-                        formatsError?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        formatsError?.let { message ->
+                            Text(
+                                text = "$message  •  Retry",
+                                modifier = Modifier.clickable { formatLookupAttempt++ },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
@@ -604,7 +593,7 @@ fun NewDownloadSheet(
             ) {
                 Button(
                     onClick = {
-                        val finalUrl = displayMeta?.resolvedUrl ?: validTarget?.uri ?: trimmedUrl
+                        // yt-dlp needs the original webpage URL to extract all available formats.\n                        // The native probe may resolve it to one direct stream and hide other qualities.\n                        val finalUrl = if (selectedEngine == "ytdlp") {\n                            validTarget?.uri ?: trimmedUrl\n                        } else {\n                            displayMeta?.resolvedUrl ?: validTarget?.uri ?: trimmedUrl\n                        }
                         val finalName = initialRequest?.fileName?.takeIf { it.isNotBlank() }
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
