@@ -788,20 +788,20 @@ private fun PdmDownloadItemCard(
 
                 // Right Circular Progress Ring Action Button (PDM signature)
                 if (item.status == "Completed") {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable(onClick = onOpenFile)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.OpenInNew,
-                                contentDescription = "Open File",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(42.dp).clickable(onClick = onOpenFile)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open File",
+                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove download",
+                                tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 } else {
@@ -811,6 +811,16 @@ private fun PdmDownloadItemCard(
                         isFailed = item.status == "Failed",
                         onClick = if (item.status == "Failed") onRetry else onTogglePauseResume
                     )
+                }
+            }
+
+            if (item.status in setOf("Failed", "Cancelled", "Canceled")) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(localize("Remove from list"))
+                    }
                 }
             }
 
