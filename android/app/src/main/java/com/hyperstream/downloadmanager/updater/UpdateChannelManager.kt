@@ -6,7 +6,7 @@ enum class UpdateChannel(val id: String, val displayName: String) {
     NIGHTLY_BUGFIX("nightly", "Bug-Fix / Nightly Channel")
 }
 
-data class GithubReleaseDto(
+data class AppReleaseInfo(
     val tagName: String,
     val name: String = "",
     val prerelease: Boolean,
@@ -35,7 +35,7 @@ object UpdateChannelManager {
         "Automatic online updates are disabled. Contact Muhammadbh904@gmail.com for updates."
     )
 
-    fun isUpdateAvailable(currentVersion: String, currentUpstreamSha: String, release: GithubReleaseDto, channel: UpdateChannel): Boolean = when (channel) {
+    fun isUpdateAvailable(currentVersion: String, currentUpstreamSha: String, release: AppReleaseInfo, channel: UpdateChannel): Boolean = when (channel) {
         UpdateChannel.STABLE -> !release.prerelease && compareSemver(release.tagName.removePrefix("v"), currentVersion.removePrefix("v")) > 0
         UpdateChannel.NIGHTLY_BUGFIX -> release.upstreamCommit.trim().lowercase().let { it.isNotEmpty() && it != currentUpstreamSha.trim().lowercase() }
     }
