@@ -436,17 +436,17 @@ private const val PAGE_LINKS_EXTRACTOR_JS = """
       host === 'twitch.tv' || host.endsWith('.twitch.tv') ||
       host === 'reddit.com' || host.endsWith('.reddit.com') ||
       host === 'threads.net' || host.endsWith('.threads.net');
-    const mediaFile = /\\.(mp4|m4v|mkv|webm|mov|avi|mp3|m4a|aac|flac|wav|ogg|opus|zip|rar|7z|pdf|apk|torrent|m3u8|mpd)(?:[?#]|$)/i;
+    const mediaFile = /\.(mp4|m4v|mkv|webm|mov|avi|mp3|m4a|aac|flac|wav|ogg|opus|zip|rar|7z|pdf|apk|torrent|m3u8|mpd)(?:[?#]|$)/i;
     const isVideoPage = (u) => {
       const host = u.hostname.toLowerCase(), path = u.pathname.toLowerCase();
       return (
         ((host === 'youtube.com' || host.endsWith('.youtube.com')) &&
-          (u.searchParams.has('v') || u.searchParams.has('list') || /^\\/(shorts|live|embed|playlist)\\//.test(path))) ||
+          (u.searchParams.has('v') || u.searchParams.has('list') || /^\/(shorts|live|embed|playlist)\//.test(path))) ||
         host === 'youtu.be' ||
-        ((host === 'vimeo.com' || host.endsWith('.vimeo.com')) && (/^\\/\\d+/.test(path) || /^\\/video\\/\\d+/.test(path))) ||
+        ((host === 'vimeo.com' || host.endsWith('.vimeo.com')) && (/^\/\d+/.test(path) || /^\/video\/\d+/.test(path))) ||
         ((host === 'dailymotion.com' || host.endsWith('.dailymotion.com')) && path.includes('/video/')) ||
         ((host === 'tiktok.com' || host.endsWith('.tiktok.com')) && (path.includes('/video/') || path === '/')) ||
-        ((host === 'instagram.com' || host.endsWith('.instagram.com') || host.endsWith('.instagr.am')) && /^\\/(reel|reels|p|tv|stories)\\//.test(path)) ||
+        ((host === 'instagram.com' || host.endsWith('.instagram.com') || host.endsWith('.instagr.am')) && /^\/(reel|reels|p|tv|stories)\//.test(path)) ||
         host === 'fb.watch' ||
         ((host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.com' || host.endsWith('.fb.com')) &&
           (path.includes('/watch') || path.includes('/videos/') || path.includes('/reel/'))) ||
