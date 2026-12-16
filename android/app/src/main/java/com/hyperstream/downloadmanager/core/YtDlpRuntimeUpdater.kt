@@ -44,7 +44,7 @@ object YtDlpRuntimeUpdater {
             .getString(ACTIVE_VERSION, null) ?: YtDlpEngineManager.BUNDLED_YTDLP_VERSION
 
     suspend fun checkForUpdate(context: Context) = withContext(Dispatchers.IO) {
-        mutableState.value = mutableState.value.copy(checking = true, error = null)
+        mutableState.value = mutableState.value.copy(checking = true, latestVersion = null, error = null)
         try {
             val release = fetchLatestRelease()
             mutableState.value = mutableState.value.copy(
@@ -225,8 +225,9 @@ object YtDlpRuntimeUpdater {
             if (code !in 200..299) error("PyPI پاسخ HTTP " + code + " داد")
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             val version = json.getJSONObject("info").getString("version")
-            if (version.contains("dev", true) || version.contains("rc", true) ||
-                version.endsWith("a") || version.endsWith("b")) error("نسخه پایدار yt-dlp پیدا نشد")
+            if (!Regex("^\\d{4}\\.\\d{1,2}\\.\\d{1,2}$").matches(version)) {
+                error("نسخه پایدار استاندارد yt-dlp پیدا نشد")
+            }
             val files = json.getJSONArray("urls")
             for (i in 0 until files.length()) {
                 val file = files.getJSONObject(i)
