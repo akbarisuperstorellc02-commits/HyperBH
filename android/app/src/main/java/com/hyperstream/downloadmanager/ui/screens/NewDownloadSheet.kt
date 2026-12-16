@@ -165,6 +165,8 @@ fun NewDownloadSheet(
         ensureFileNameHasKnownExtension(raw, trimmedUrl, null, initialRequest?.mimeType)
     }
     val displayMeta = probedMeta
+    // Never treat a failed social/video extraction as a downloadable HTML page.
+    val requiresYtDlp = validTarget?.kind == LinkKind.VIDEO_STREAM_PAGE && displayMeta?.isSocialVideo != true
     val activeFileName = displayMeta?.fileName ?: fallbackName
     val activeExt = displayMeta?.extension ?: (knownExtensionOf(activeFileName)?.uppercase() ?: "FILE").take(4)
     val activeCategory = displayMeta?.category ?: remember(activeExt, defaultCategory) {
@@ -341,6 +343,10 @@ fun NewDownloadSheet(
                                         "${formatBytes(displayMeta.sizeBytes)} · $activeCategory"
                                     displayMeta?.socialQualityLabel != null ->
                                         "${displayMeta.socialQualityLabel} · $activeCategory"
+                                    requiresYtDlp && selectedEngine != "ytdlp" ->
+                                        "${LinkParser.detectPlatformName(trimmedUrl)} · Video page · select yt-dlp"
+                                    requiresYtDlp && selectedEngine == "ytdlp" ->
+                                        "${LinkParser.detectPlatformName(trimmedUrl)} · yt-dlp extractor"
                                     else ->
                                         "${LinkParser.detectPlatformName(trimmedUrl)} · $activeCategory"
                                 }
@@ -554,7 +560,9 @@ fun NewDownloadSheet(
                             onDismiss()
                         }
                     },
-                    enabled = validTarget != null && !isProbing && (selectedEngine != "ytdlp" || onStartYtDlpDownload != null),
+                    enabled = validTarget != null && !isProbing &&
+                        (!requiresYtDlp || (selectedEngine == "ytdlp" && onStartYtDlpDownload != null)) &&
+                        (selectedEngine != "ytdlp" || onStartYtDlpDownload != null),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1.3f)
@@ -607,6 +615,10 @@ private suspend fun probeRemoteUrl(
             )
         }
     }
+
+    // A video page is not a file. If its media extractor did not return a real stream,
+    // do not fall through to HTTP probing and mislabel the page response as HTML.
+    if (kind == LinkKind.VIDEO_STREAM_PAGE) return null
 
     // 2. Direct HTTP/HTTPS probe (Range GET bytes=0-0 checks both total size and byte-range resumability in 1 round-trip)
     return runCatching {
