@@ -147,7 +147,14 @@ object YtDlpRuntimeUpdater {
         if (activatedVersion == version) return
         val directory = File(context.filesDir, "ytdlp-runtime/versions/" + version)
         if (directory.isDirectory && File(directory, "yt_dlp").isDirectory) {
-            activatePythonPath(directory)
+            try {
+                activatePythonPath(directory)
+                if (loadedYtDlpVersion() != version) error("نسخه ذخیره‌شده موتور معتبر نیست")
+            } catch (_: Throwable) {
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(ACTIVE_VERSION).commit()
+                activateBundledPython()
+                version = YtDlpEngineManager.BUNDLED_YTDLP_VERSION
+            }
         } else if (version != YtDlpEngineManager.BUNDLED_YTDLP_VERSION) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(ACTIVE_VERSION).commit()
             activateBundledPython()
