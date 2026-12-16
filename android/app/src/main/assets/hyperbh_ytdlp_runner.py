@@ -48,25 +48,28 @@ def download(url, output_template, format_id, callback, control, concurrent_frag
     def progress_hook(data):
         if control is not None and not control.checkpoint():
             raise yt_dlp.utils.DownloadError("Download cancelled by user")
-        if data.get("status") != "downloading":
+        status = data.get("status")
+        fragment_index = int(data.get("fragment_index") or 0)
+        fragment_count = int(data.get("fragment_count") or 0)
+        output_path = str(data.get("filename") or "")
+        temp_path = str(data.get("tmpfilename") or "")
+        speed = data.get("speed")
+        try:
+            # Report file paths on both downloading and finished events so the
+            # Android queue can safely offer removal after completion/cancellation.
+            control.reportMetrics(int(speed or 0), fragment_index, fragment_count, output_path, temp_path)
+        except Exception:
+            pass
+        if status != "downloading":
             return
         try:
             percent = float(str(data.get("_percent_str", "0%")).replace("%", "").strip())
         except Exception:
             percent = 0.0
         eta = int(data.get("eta") or 0)
-        speed = data.get("speed")
         speed_line = ("at %.2fB/s" % speed) if isinstance(speed, (int, float)) and speed >= 0 else ""
-        fragment_index = int(data.get("fragment_index") or 0)
-        fragment_count = int(data.get("fragment_count") or 0)
-        output_path = str(data.get("filename") or "")
-        temp_path = str(data.get("tmpfilename") or "")
         try:
             callback.onProgressUpdate(percent, eta, speed_line)
-        except Exception:
-            pass
-        try:
-            control.reportMetrics(int(speed or 0), fragment_index, fragment_count, output_path, temp_path)
         except Exception:
             pass
 
