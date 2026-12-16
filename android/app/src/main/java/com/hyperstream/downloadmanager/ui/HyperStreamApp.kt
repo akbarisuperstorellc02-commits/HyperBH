@@ -541,7 +541,8 @@ fun HyperBHAppContent(
                                 url = url,
                                 baseDirectory = state.settings.defaultDownloadDir,
                                 category = cat,
-                                useCategoryFolders = state.settings.useCategoryFolders
+                                useCategoryFolders = state.settings.useCategoryFolders,
+                                formatId = formatId
                             )
                             selectedTab = 0
                         },
