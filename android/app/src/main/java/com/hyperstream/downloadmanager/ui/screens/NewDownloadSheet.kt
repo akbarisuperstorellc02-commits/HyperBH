@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,8 @@ import androidx.compose.ui.unit.sp
 import com.hyperstream.downloadmanager.browser.LinkKind
 import com.hyperstream.downloadmanager.browser.LinkParser
 import com.hyperstream.downloadmanager.core.MdmRepository
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
+import com.hyperstream.downloadmanager.core.YtDlpFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -88,18 +93,24 @@ fun NewDownloadSheet(
     onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String) -> Unit)? = null,
     onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit)? = null,
     onOpenFormatPicker: ((url: String) -> Unit)? = null,
-    onStartYtDlpDownload: ((url: String, category: String) -> Unit)? = null,
+    onStartYtDlpDownload: ((url: String, category: String, formatId: String) -> Unit)? = null,
     initialEngine: String = "native",
     onEngineSelected: ((String) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
     var urlInput by remember(initialRequest?.url) { mutableStateOf(initialRequest?.url.orEmpty()) }
     var autoFilledFromClipboard by remember { mutableStateOf(initialRequest != null) }
     var checksumInput by remember { mutableStateOf("") }
     var showChecksum by remember { mutableStateOf(false) }
     var selectedEngine by remember { mutableStateOf(initialEngine) }
+    var ytDlpFormats by remember { mutableStateOf<List<YtDlpFormat>>(emptyList()) }
+    var selectedYtDlpFormat by remember { mutableStateOf("best") }
+    var formatsLoading by remember { mutableStateOf(false) }
+    var formatsError by remember { mutableStateOf<String?>(null) }
+    var formatMenuExpanded by remember { mutableStateOf(false) }
     val connectionChoices = listOf(16, 32, 64, 128)
     var selectedConnections by remember {
         mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 128)
@@ -121,6 +132,25 @@ fun NewDownloadSheet(
     val trimmedUrl = urlInput.trim()
     val validTarget = remember(trimmedUrl) {
         LinkParser.extractDownloadableTarget(trimmedUrl)
+    }
+
+    // Load actual available yt-dlp formats when a video page is selected.
+    LaunchedEffect(selectedEngine, validTarget?.uri) {
+        ytDlpFormats = emptyList()
+        selectedYtDlpFormat = "best"
+        formatsError = null
+        val target = validTarget
+        if (selectedEngine == "ytdlp" && target?.kind == LinkKind.VIDEO_STREAM_PAGE) {
+            formatsLoading = true
+            try {
+                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, target.uri)
+                if (ytDlpFormats.isEmpty()) formatsError = "No separate formats were returned; best quality will be tried."
+            } catch (error: Exception) {
+                formatsError = error.message ?: "Could not list formats; best quality will be tried."
+            } finally {
+                formatsLoading = false
+            }
+        }
     }
 
     // 2. Automatically probe the server (or social video extractor) when a valid URL is present
@@ -293,12 +323,45 @@ fun NewDownloadSheet(
                         )
                     }
                     if (selectedEngine == "ytdlp") {
-                        Text(
-                            localize("Uses the separate Android yt-dlp runtime. It does not alter the main engine; pause and stop controls are not yet available for yt-dlp jobs."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                        if (formatsLoading) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                Text("Loading available qualities…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        } else if (ytDlpFormats.isNotEmpty()) {
+                            Box {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable { formatMenuExpanded = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text(
+                                        "Quality: " + (ytDlpFormats.firstOrNull { it.formatId == selectedYtDlpFormat }?.label ?: "Best available"),
+                                        modifier = Modifier.padding(14.dp),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = formatMenuExpanded,
+                                    onDismissRequest = { formatMenuExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Best available") },
+                                        onClick = { selectedYtDlpFormat = "best"; formatMenuExpanded = false }
+                                    )
+                                    ytDlpFormats.forEach { format ->
+                                        DropdownMenuItem(
+                                            text = { Text(format.label) },
+                                            onClick = { selectedYtDlpFormat = format.formatId; formatMenuExpanded = false }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        formatsError?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+
                 }
             }
 
@@ -539,7 +602,7 @@ fun NewDownloadSheet(
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
                             if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
-                                onStartYtDlpDownload(finalUrl, activeCategory)
+                                onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat)
                             } else if (onStartDownloadWithHeaders != null) {
                                 onStartDownloadWithHeaders(
                                     finalUrl,
