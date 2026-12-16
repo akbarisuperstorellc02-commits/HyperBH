@@ -89,15 +89,18 @@ object YtDlpEngineManager {
                     }
 
                     YtDlp.init(context.applicationContext)
+
+                    // Register the plugin path before activating/importing yt-dlp so its
+                    // extractor discovery sees the private Beeg plugin on first import.
+                    val pluginDirectory = ensureBeegPlugin(context)
+                    val sysPath = Python.getInstance().getModule("sys").get("path")
+                        ?: throw IllegalStateException("Python sys.path is unavailable")
+                    sysPath.callAttr("insert", 0, pluginDirectory.absolutePath)
                     YtDlpRuntimeUpdater.activateInstalled(context.applicationContext)
                     update(id) { it.copy(status = "Downloading") }
 
                     // Use the app-private Python bridge because the Android wrapper drops
                     // unsupported CLI flags. This keeps yt-dlp isolated from the Rust engine.
-                    val pluginDirectory = ensureBeegPlugin(context)
-                    val sysPath = Python.getInstance().getModule("sys").get("path")
-                        ?: throw IllegalStateException("Python sys.path is unavailable")
-                    sysPath.callAttr("insert", 0, pluginDirectory.absolutePath)
                     ensureHyperBhRunner(context)
 
                     val callback = DownloadProgressCallback { progress, etaSeconds, line ->
@@ -166,11 +169,11 @@ object YtDlpEngineManager {
     suspend fun listFormats(context: Context, url: String): List<YtDlpFormat> =
         withContext(Dispatchers.IO) {
             YtDlp.init(context.applicationContext)
-            YtDlpRuntimeUpdater.activateInstalled(context.applicationContext)
             val pluginRoot = ensureBeegPlugin(context)
             val sysPath = Python.getInstance().getModule("sys").get("path")
                 ?: throw IllegalStateException("Python sys.path is unavailable")
             sysPath.callAttr("insert", 0, pluginRoot.absolutePath)
+            YtDlpRuntimeUpdater.activateInstalled(context.applicationContext)
             ensureHyperBhRunner(context)
             val json = Python.getInstance().getModule("hyperbh_ytdlp_runner")
                 .callAttr("list_formats_json", url).toJava(String::class.java)
