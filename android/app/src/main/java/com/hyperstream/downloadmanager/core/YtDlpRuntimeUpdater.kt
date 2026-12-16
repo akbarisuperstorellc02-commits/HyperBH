@@ -1,6 +1,7 @@
 package com.hyperstream.downloadmanager.core
 
 import android.content.Context
+import com.chaquo.python.PyObject
 import com.chaquo.python.Python
 import dev.ffmpegkit_maintained.ytdlp.YtDlp
 import kotlinx.coroutines.Dispatchers
@@ -176,35 +177,43 @@ object YtDlpRuntimeUpdater {
         }
     }
 
+    /**
+     * Manipulate sys.path and sys.modules through Chaquopy's Java API.
+     * Calling builtins.exec from Java can fail on embedded Python with
+     * "SystemError: frame does not exist".
+     */
     private fun clearRuntimeModules() {
-        Python.getInstance().getModule("builtins").callAttr(
-            "exec",
-            "import sys\n" +
-                "for _name in list(sys.modules):\n" +
-                "    if _name == 'ytdlp_runner' or _name == 'yt_dlp' or _name.startswith('yt_dlp.'):\n" +
-                "        sys.modules.pop(_name, None)\n"
-        )
+        val sys = Python.getInstance().getModule("sys")
+        val modules = requireNotNull(sys.get("modules")).asMap()
+        val staleNames = modules.keys.mapNotNull { key ->
+            val name = key.toJava(String::class.java)
+            if (name == "ytdlp_runner" || name == "yt_dlp" || name.startsWith("yt_dlp.")) name else null
+        }
+        staleNames.forEach { name -> modules.remove(PyObject.fromJava(name)) }
+    }
+
+    private fun removeRuntimePaths() {
+        val sys = Python.getInstance().getModule("sys")
+        val paths = requireNotNull(sys.get("path")).asList()
+        for (index in paths.indices.reversed()) {
+            val path = paths[index].toJava(String::class.java)
+            if (path.contains("/ytdlp-runtime/versions/")) {
+                paths.removeAt(index)
+            }
+        }
+        Python.getInstance().getModule("importlib").callAttr("invalidate_caches")
     }
 
     private fun activateBundledPython() {
-        val python = Python.getInstance()
-        python.getModule("builtins").callAttr(
-            "exec",
-            "import sys\n" +
-                "sys.path[:] = [p for p in sys.path if '/ytdlp-runtime/versions/' not in p]\n"
-        )
+        removeRuntimePaths()
         clearRuntimeModules()
     }
 
     private fun activatePythonPath(directory: File) {
-        val python = Python.getInstance()
-        python.getModule("builtins").callAttr(
-            "exec",
-            "import sys\n" +
-                "sys.path[:] = [p for p in sys.path if '/ytdlp-runtime/versions/' not in p]\n"
-        )
-        requireNotNull(python.getModule("sys").get("path"))
-            .callAttr("insert", 0, directory.absolutePath)
+        removeRuntimePaths()
+        val paths = requireNotNull(Python.getInstance().getModule("sys").get("path")).asList()
+        paths.add(0, PyObject.fromJava(directory.absolutePath))
+        Python.getInstance().getModule("importlib").callAttr("invalidate_caches")
         clearRuntimeModules()
     }
 
