@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.ProbeResultUi
 import com.hyperstream.downloadmanager.core.ProbedStreamUi
+import com.hyperstream.downloadmanager.browser.LinkParser
 import com.hyperstream.downloadmanager.ui.screens.formatBytes
 import com.hyperstream.downloadmanager.ui.screens.localize
 import kotlinx.coroutines.launch
@@ -74,7 +75,8 @@ fun SmartFormatPickerSheet(
     url: String,
     repository: MdmRepository,
     onDismiss: () -> Unit,
-    onDownloadSelected: (streamUrl: String, fileName: String, category: String, connections: Int) -> Unit
+    onDownloadSelected: (streamUrl: String, fileName: String, category: String, connections: Int) -> Unit,
+    onStartYtDlpDownload: ((url: String, category: String) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
@@ -246,14 +248,17 @@ fun SmartFormatPickerSheet(
                                 Spacer(Modifier.width(4.dp))
                                 Text(localize("Retry"))
                             }
-                            Button(
-                                onClick = {
-                                    // Fallback: direct download
-                                    onDownloadSelected(url, "download.bin", "General", 128)
-                                    onDismiss()
-                                }
+                            if (onStartYtDlpDownload != null &&
+                                LinkParser.extractDownloadableTarget(url)?.kind == LinkParser.LinkKind.VIDEO_STREAM_PAGE
                             ) {
-                                Text(localize("Download As Direct File"))
+                                Button(
+                                    onClick = {
+                                        onStartYtDlpDownload(url, "Video")
+                                        onDismiss()
+                                    }
+                                ) {
+                                    Text("Download with yt-dlp")
+                                }
                             }
                         }
                     }
