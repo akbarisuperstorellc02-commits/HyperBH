@@ -36,12 +36,14 @@ data class YtDlpDownloadUi(
  * yt-dlp jobs to avoid overwhelming the embedded Python runtime.
  */
 object YtDlpEngineManager {
-    const val BUNDLED_YTDLP_VERSION = "2026.11.23"
+    const val BUNDLED_YTDLP_VERSION = "2026.6.9"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ids = AtomicLong(System.currentTimeMillis())
     private val slots = Semaphore(2)
     private val mutableDownloads = MutableStateFlow<List<YtDlpDownloadUi>>(emptyList())
     val downloads = mutableDownloads.asStateFlow()
+
+    fun hasActiveDownloads(): Boolean = mutableDownloads.value.any { it.status !in setOf("Completed", "Failed") }
 
     fun enqueue(
         context: Context,
@@ -73,6 +75,7 @@ object YtDlpEngineManager {
                     }
 
                     YtDlp.init(context.applicationContext)
+                    YtDlpRuntimeUpdater.activateInstalled(context.applicationContext)
                     update(id) { it.copy(status = "Downloading") }
 
                     // "best" selects a single combined format, avoiding an FFmpeg dependency.
