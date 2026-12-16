@@ -36,6 +36,7 @@ data class YtDlpDownloadUi(
  * yt-dlp jobs to avoid overwhelming the embedded Python runtime.
  */
 object YtDlpEngineManager {
+    const val BUNDLED_YTDLP_VERSION = "2026.11.23"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ids = AtomicLong(System.currentTimeMillis())
     private val slots = Semaphore(2)
