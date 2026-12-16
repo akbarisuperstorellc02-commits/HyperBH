@@ -41,6 +41,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -75,6 +76,8 @@ import com.hyperstream.downloadmanager.a2ui.HyperStreamA2uiCatalog
 import com.hyperstream.downloadmanager.browser.LinkParser
 import com.hyperstream.downloadmanager.core.DownloadItemUi
 import com.hyperstream.downloadmanager.core.MdmUiState
+import com.hyperstream.downloadmanager.core.YtDlpDownloadUi
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
 import com.hyperstream.downloadmanager.ui.components.SegmentMapBar
 import com.hyperstream.downloadmanager.util.FileOpener
 
@@ -96,6 +99,7 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val ytDlpDownloads by YtDlpEngineManager.downloads.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     var showFallbackAddSheet by remember { mutableStateOf(false) }
     var itemPendingDelete by remember { mutableStateOf<DownloadItemUi?>(null) }
@@ -389,7 +393,7 @@ fun DownloadsScreen(
         }
 
         // Download List
-        if (filteredDownloads.isEmpty()) {
+        if (filteredDownloads.isEmpty() && ytDlpDownloads.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -426,6 +430,20 @@ fun DownloadsScreen(
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (ytDlpDownloads.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "yt-dlp engine",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    items(ytDlpDownloads, key = { "yt-dlp-${it.id}" }) { ytItem ->
+                        YtDlpDownloadItemCard(ytItem)
+                    }
+                }
+
                 items(filteredDownloads, key = { it.id }) { item ->
                     PdmDownloadItemCard(
                         item = item,
@@ -437,6 +455,59 @@ fun DownloadsScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("yt-dlp", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(item.status, style = MaterialTheme.typography.labelMedium)
+            }
+            Text(
+                item.url,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (item.status == "Downloading" || item.status == "Completed") {
+                LinearProgressIndicator(
+                    progress = { item.progress / 100f },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "${item.progress.toInt()}% • ETA ${item.etaSeconds ?: 0}s",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            item.errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                "Saved to: ${item.outputDirectory}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "Separate yt-dlp queue • pause/stop controls are not provided by the current runtime wrapper.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
