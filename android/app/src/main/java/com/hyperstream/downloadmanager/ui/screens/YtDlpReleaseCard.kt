@@ -45,11 +45,11 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
     var latestVersion by remember { mutableStateOf<String?>(null) }
     var releaseUrl by remember { mutableStateOf(YTDLP_RELEASES_PAGE) }
     var checking by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     suspend fun checkRelease() {
         checking = true
-        error = null
+        errorMessage = null
         try {
             val result = withContext(Dispatchers.IO) {
                 val connection = (URL(YTDLP_RELEASES_API).openConnection() as HttpURLConnection).apply {
@@ -61,12 +61,12 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
                 }
                 try {
                     if (connection.responseCode !in 200..299) {
-                        error("GitHub returned HTTP ${connection.responseCode}")
+                        throw IllegalStateException("GitHub returned HTTP ${connection.responseCode}")
                     }
                     val body = connection.inputStream.bufferedReader().use { it.readText() }
                     val json = JSONObject(body)
                     val tag = json.optString("tag_name").trim()
-                    if (tag.isBlank()) error("Release version is missing")
+                    if (tag.isBlank()) throw IllegalStateException("Release version is missing")
                     tag to json.optString("html_url", YTDLP_RELEASES_PAGE).ifBlank { YTDLP_RELEASES_PAGE }
                 } finally {
                     connection.disconnect()
@@ -75,7 +75,7 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
             latestVersion = result.first
             releaseUrl = result.second
         } catch (t: Throwable) {
-            error = t.message ?: "Could not check yt-dlp releases"
+            errorMessage = t.message ?: "Could not check yt-dlp releases"
         } finally {
             checking = false
         }
@@ -95,7 +95,7 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "وضعیت موتور اندروید: هنوز نصب نشده",
+                text = "موتور مستقل اندروید: در بسته برنامه ادغام شده؛ راه‌اندازی هنگام نخستین دانلود",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -107,16 +107,16 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
             } else if (latestVersion != null) {
                 Text("آخرین نسخه رسمی: $latestVersion", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "نسخه جدید شناسایی شد؛ صفحه رسمی انتشار را باز کنید.",
+                    "نسخه رسمی تازه منتشر شده است؛ نسخه داخلی موتور با بروزرسانی HyperBH به‌روز می‌شود.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            error?.let {
+            errorMessage?.let {
                 Text("بررسی ناموفق بود: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Text(
-                "نکته سازگاری: فایل رسمی Linux ARM64 برای glibc ساخته می‌شود و مستقیماً روی Android/Bionic قابل اجرا نیست. HyperBH آن را به‌عنوان موتور نصب نمی‌کند تا دانلودهای فعلی آسیب نبینند.",
+                "نکته سازگاری: فایل رسمی Linux ARM64 برای glibc ساخته می‌شود و مستقیماً روی Android/Bionic قابل اجرا نیست. HyperBH آن فایل لینوکسی را نصب نمی‌کند. موتور اندرویدی جداگانه بسته‌بندی شده و بروزرسانی آن از مسیر نسخه جدید برنامه انجام می‌شود.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
