@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +87,8 @@ fun NewDownloadSheet(
     onStartDownload: (url: String, connections: Int, category: String, checksum: String?) -> Unit,
     onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String) -> Unit)? = null,
     onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit)? = null,
-    onOpenFormatPicker: ((url: String) -> Unit)? = null
+    onOpenFormatPicker: ((url: String) -> Unit)? = null,
+    onStartYtDlpDownload: ((url: String, category: String) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
@@ -95,6 +97,7 @@ fun NewDownloadSheet(
     var autoFilledFromClipboard by remember { mutableStateOf(initialRequest != null) }
     var checksumInput by remember { mutableStateOf("") }
     var showChecksum by remember { mutableStateOf(false) }
+    var selectedEngine by remember { mutableStateOf("native") }
     val connectionChoices = listOf(16, 32, 64, 128)
     var selectedConnections by remember {
         mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 128)
@@ -482,6 +485,32 @@ fun NewDownloadSheet(
                 )
             }
 
+            // Engine selection is isolated: yt-dlp never replaces the native downloader.
+            if (onStartYtDlpDownload != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(localize("Download engine"), fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = selectedEngine == "native",
+                            onClick = { selectedEngine = "native" },
+                            label = { Text(localize("HyperBH engine")) }
+                        )
+                        FilterChip(
+                            selected = selectedEngine == "ytdlp",
+                            onClick = { selectedEngine = "ytdlp" },
+                            label = { Text("yt-dlp") }
+                        )
+                    }
+                    if (selectedEngine == "ytdlp") {
+                        Text(
+                            localize("Uses the separate Android yt-dlp runtime. It does not alter the main engine; pause and stop controls are not yet available for yt-dlp jobs."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             // Primary actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -493,7 +522,9 @@ fun NewDownloadSheet(
                         val finalName = initialRequest?.fileName?.takeIf { it.isNotBlank() }
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
-                            if (onStartDownloadWithHeaders != null) {
+                            if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
+                                onStartYtDlpDownload(finalUrl, activeCategory)
+                            } else if (onStartDownloadWithHeaders != null) {
                                 onStartDownloadWithHeaders(
                                     finalUrl,
                                     finalName,
@@ -521,7 +552,7 @@ fun NewDownloadSheet(
                             onDismiss()
                         }
                     },
-                    enabled = validTarget != null && !isProbing,
+                    enabled = validTarget != null && !isProbing && (selectedEngine != "ytdlp" || onStartYtDlpDownload != null),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1.3f)
