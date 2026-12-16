@@ -59,6 +59,17 @@ def _format_rows(info):
             "has_audio": info.get("acodec") not in (None, "none"),
         })
 
+    # Keep an explicit automatic choice at the top of the picker.
+    rows.insert(0, {
+        "format_id": "best",
+        "label": "Best available • Automatic",
+        "ext": "",
+        "height": 0,
+        "note": "Automatic",
+        "has_video": True,
+        "has_audio": True,
+    })
+
     # Audio-only option is always useful when the extractor exposes audio.
     if any(row["has_audio"] for row in rows):
         rows.append({
