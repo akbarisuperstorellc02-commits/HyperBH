@@ -274,7 +274,7 @@ class MdmRepository(
          * Migrate legacy HyperStream folder names without changing unrelated custom paths.
          * This is applied both to settings loaded from the native engine and to every update.
          */
-        private fun normalizeDownloadDirectory(path: String): String {
+        internal fun normalizeDownloadDirectory(path: String): String {
             val candidate = path.trim().ifBlank { DEFAULT_DOWNLOADS_DIR }
             return candidate
                 .replace("/HyperStream/", "/HyperBH/", ignoreCase = true)
