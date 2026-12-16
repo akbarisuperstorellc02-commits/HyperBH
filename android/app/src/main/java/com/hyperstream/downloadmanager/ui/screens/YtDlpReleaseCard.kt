@@ -29,7 +29,7 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by YtDlpRuntimeUpdater.state.collectAsState()
-    val updateAvailable = state.latestVersion != null && state.latestVersion != state.currentVersion
+    val updateAvailable = YtDlpRuntimeUpdater.isUpdateAvailable(state.latestVersion, state.currentVersion)
 
     LaunchedEffect(Unit) {
         YtDlpRuntimeUpdater.checkForUpdate(context.applicationContext)
