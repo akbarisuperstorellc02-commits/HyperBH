@@ -492,6 +492,18 @@ fun HyperBHAppContent(
                             selectedTab = 0 // Switch to Downloads tab to see the live download
                             activePickerUrl = null
                             onClearPendingSharedUrl()
+                        },
+                        onStartYtDlpDownload = { videoPageUrl, cat ->
+                            YtDlpEngineManager.enqueue(
+                                context = appContext,
+                                url = videoPageUrl,
+                                baseDirectory = state.settings.defaultDownloadDir,
+                                category = cat,
+                                useCategoryFolders = state.settings.useCategoryFolders
+                            )
+                            selectedTab = 0
+                            activePickerUrl = null
+                            onClearPendingSharedUrl()
                         }
                     )
                 }
