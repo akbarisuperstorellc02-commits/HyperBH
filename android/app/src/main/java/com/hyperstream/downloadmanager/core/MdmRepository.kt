@@ -94,6 +94,13 @@ class MdmRepository(
                 )
             }
             _uiState.value = parsed.copy(settings = effectiveSettings)
+            // Persist the migration into the native engine as well; otherwise its
+            // saved legacy path could be reused for the next native download.
+            if (parsed.settings.defaultDownloadDir != effectiveSettings.defaultDownloadDir) {
+                MdmNative.safeExecuteCommand(
+                    """{"op":"update_settings","default_download_dir":${quote(effectiveSettings.defaultDownloadDir)}}"""
+                )
+            }
             for (d in parsed.downloads) {
                 if (d.status == "Completed" && YouTubeMp4Muxer.hasPendingCompanionAudio(d.savePath)) {
                     val targetPath = d.savePath
