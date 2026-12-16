@@ -113,7 +113,7 @@ object YtDlpEngineManager {
                                 formatId,
                                 callback,
                                 8
-                            ).toJava(Int::class.java)
+                            ).toJava(Int::class.javaObjectType)
                     }
                     if (responseCode != 0) {
                         throw YtDlpException("yt-dlp exited with code $responseCode")
