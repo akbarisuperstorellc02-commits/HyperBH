@@ -9,11 +9,11 @@ import org.junit.Test
 class UpdateChannelAndShizukuTest {
     @Test
     fun detectsStableSemverAndNightlyUpstreamCommitUpdates() {
-        val stableRel = GithubReleaseDto(
+        val stableRel = AppReleaseInfo(
             tagName = "v0.5.3",
             prerelease = false,
             upstreamCommit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            apkDownloadUrl = "https://github.com/djsusmith/hyperstream-android/releases/download/v0.5.3/HyperStream.apk"
+            apkDownloadUrl = "https://updates.example.com/releases/v0.5.3/HyperStream.apk"
         )
         assertTrue(
             UpdateChannelManager.isUpdateAvailable(
@@ -32,11 +32,11 @@ class UpdateChannelAndShizukuTest {
             )
         )
 
-        val nightlyRel = GithubReleaseDto(
+        val nightlyRel = AppReleaseInfo(
             tagName = "nightly",
             prerelease = true,
             upstreamCommit = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            apkDownloadUrl = "https://github.com/djsusmith/hyperstream-android/releases/download/nightly/HyperStream-nightly.apk"
+            apkDownloadUrl = "https://updates.example.com/releases/nightly/HyperStream-nightly.apk"
         )
         assertTrue(
             UpdateChannelManager.isUpdateAvailable(
