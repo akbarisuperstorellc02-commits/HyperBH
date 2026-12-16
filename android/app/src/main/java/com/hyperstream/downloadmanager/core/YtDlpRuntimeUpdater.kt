@@ -70,9 +70,11 @@ object YtDlpRuntimeUpdater {
         withContext(Dispatchers.IO) {
             mutableState.value = mutableState.value.copy(downloading = true, progress = 0f, error = null)
             var stagedDirectory: File? = null
+            var previousVersion = currentVersion(context)
+            var runtimeSwitched = false
             try {
                 val release = fetchLatestRelease()
-                val oldVersion = currentVersion(context)
+                val oldVersion = previousVersion
                 mutableState.value = mutableState.value.copy(latestVersion = release.version, currentVersion = oldVersion)
                 if (compareVersions(release.version, oldVersion) <= 0) {
                     mutableState.value = mutableState.value.copy(downloading = false, progress = 100f)
@@ -96,6 +98,7 @@ object YtDlpRuntimeUpdater {
                 zipFile.delete()
 
                 YtDlp.init(context.applicationContext)
+                runtimeSwitched = true
                 activatePythonPath(stagedDirectory)
                 if (loadedYtDlpVersion() != release.version) {
                     activateBundledOrPrevious(context, oldVersion)
@@ -125,6 +128,10 @@ object YtDlpRuntimeUpdater {
                     error = null
                 )
             } catch (t: Throwable) {
+                if (runtimeSwitched) runCatching {
+                    YtDlp.init(context.applicationContext)
+                    activateBundledOrPrevious(context, previousVersion)
+                }
                 stagedDirectory?.deleteRecursively()
                 mutableState.value = mutableState.value.copy(
                     downloading = false,
