@@ -2,11 +2,9 @@ package com.hyperstream.downloadmanager.core
 
 import android.content.Context
 import dev.ffmpegkit_maintained.ytdlp.DownloadProgressCallback
-import dev.ffmpegkit_maintained.ytdlp.LogCallback
 import com.chaquo.python.Python
 import dev.ffmpegkit_maintained.ytdlp.YtDlp
 import dev.ffmpegkit_maintained.ytdlp.YtDlpException
-import dev.ffmpegkit_maintained.ytdlp.YtDlpRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import org.json.JSONArray
 import java.util.concurrent.atomic.AtomicLong
 
 data class YtDlpDownloadUi(
@@ -32,6 +31,8 @@ data class YtDlpDownloadUi(
     val status: String = "Queued",
     val errorMessage: String? = null
 )
+
+data class YtDlpFormat(val formatId: String, val label: String, val height: Int, val ext: String)
 
 /**
  * Independent yt-dlp queue. It never calls MdmNative and never mutates the native
@@ -53,7 +54,8 @@ object YtDlpEngineManager {
         url: String,
         baseDirectory: String,
         category: String,
-        useCategoryFolders: Boolean
+        useCategoryFolders: Boolean,
+        formatId: String = "best"
     ): Long {
         val id = ids.incrementAndGet()
         val safeCategory = category.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().ifBlank { "Video" }
@@ -81,47 +83,40 @@ object YtDlpEngineManager {
                     YtDlpRuntimeUpdater.activateInstalled(context.applicationContext)
                     update(id) { it.copy(status = "Downloading") }
 
-                    // "best" selects a single combined format, avoiding an FFmpeg dependency.
-                    // Ship a site-specific Beeg extractor plugin without modifying the
-                    // bundled yt-dlp package or the native HyperBH download engine.
+                    // Use the app-private Python bridge because the Android wrapper drops
+                    // unsupported CLI flags. This keeps yt-dlp isolated from the Rust engine.
                     val pluginDirectory = ensureBeegPlugin(context)
-                    // The Android wrapper silently ignores unknown CLI flags such as --plugin-dirs.
-                    // Register the private plugin parent on Python's import path instead.
-                    (Python.getInstance().getModule("sys").get("path") ?: throw IllegalStateException("Python sys.path is unavailable"))
-                        .callAttr("insert", 0, pluginDirectory.absolutePath)
+                    val sysPath = Python.getInstance().getModule("sys").get("path")
+                        ?: throw IllegalStateException("Python sys.path is unavailable")
+                    sysPath.callAttr("insert", 0, pluginDirectory.absolutePath)
+                    ensureHyperBhRunner(context)
 
-                    val request = YtDlpRequest(url)
-                        .setOutputTemplate(File(directory, "%(title)s [%(id)s].%(ext)s").absolutePath)
-                        .addOption("-f", "best")
-                        .addOption("--no-playlist")
-
-                    val callback = DownloadProgressCallback { progress, etaSeconds, _ ->
+                    val callback = DownloadProgressCallback { progress, etaSeconds, line ->
+                        val speed = parseSpeedBytesPerSecond(line)
                         mutableDownloads.update { list ->
                             list.map { item ->
                                 if (item.id == id) item.copy(
                                     progress = progress.coerceIn(0f, 100f),
                                     etaSeconds = etaSeconds.coerceAtLeast(0L),
+                                    speedBytesPerSecond = speed,
                                     status = "Downloading"
                                 ) else item
                             }
                         }
                     }
-
-                    val logCallback = LogCallback { _, message ->
-                        val speed = parseSpeedBytesPerSecond(message)
-                        if (speed > 0L) {
-                            mutableDownloads.update { list ->
-                                list.map { item ->
-                                    if (item.id == id) item.copy(speedBytesPerSecond = speed) else item
-                                }
-                            }
-                        }
+                    val responseCode = withContext(Dispatchers.IO) {
+                        Python.getInstance().getModule("hyperbh_ytdlp_runner")
+                            .callAttr(
+                                "download",
+                                url,
+                                File(directory, "%(title)s [%(id)s].%(ext)s").absolutePath,
+                                formatId,
+                                callback,
+                                8
+                            ).toJava(Int::class.java)
                     }
-                    val response = withContext(Dispatchers.IO) {
-                        YtDlp.executeDebug(request, logCallback, callback).get()
-                    }
-                    if (!response.isSuccess) {
-                        throw YtDlpException("yt-dlp exited with code ${response.exitCode}")
+                    if (responseCode != 0) {
+                        throw YtDlpException("yt-dlp exited with code $responseCode")
                     }
                     update(id) { it.copy(progress = 100f, etaSeconds = 0L, speedBytesPerSecond = 0L, status = "Completed") }
                 }
@@ -133,6 +128,48 @@ object YtDlpEngineManager {
     }
 
     
+    suspend fun listFormats(context: Context, url: String): List<YtDlpFormat> =
+        withContext(Dispatchers.IO) {
+            YtDlp.init(context.applicationContext)
+            YtDlpRuntimeUpdater.activateInstalled(context.applicationContext)
+            val pluginRoot = ensureBeegPlugin(context)
+            val sysPath = Python.getInstance().getModule("sys").get("path")
+                ?: throw IllegalStateException("Python sys.path is unavailable")
+            sysPath.callAttr("insert", 0, pluginRoot.absolutePath)
+            ensureHyperBhRunner(context)
+            val json = Python.getInstance().getModule("hyperbh_ytdlp_runner")
+                .callAttr("list_formats_json", url).toJava(String::class.java)
+            val rows = JSONArray(json)
+            buildList {
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    add(
+                        YtDlpFormat(
+                            formatId = row.optString("format_id"),
+                            label = row.optString("label"),
+                            height = row.optInt("height"),
+                            ext = row.optString("ext")
+                        )
+                    )
+                }
+            }
+        }
+
+    private fun ensureHyperBhRunner(context: Context): File {
+        val root = File(context.filesDir, "hyperbh-ytdlp-runtime")
+        if (!root.exists() && !root.mkdirs()) throw IOException("Cannot create yt-dlp runtime directory")
+        val module = File(root, "hyperbh_ytdlp_runner.py")
+        if (!module.exists()) {
+            context.assets.open("hyperbh_ytdlp_runner.py").use { input ->
+                module.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        val sysPath = Python.getInstance().getModule("sys").get("path")
+            ?: throw IllegalStateException("Python sys.path is unavailable")
+        sysPath.callAttr("insert", 0, root.absolutePath)
+        return module
+    }
+
     /**
      * Installs a private yt-dlp extractor plugin into app-private storage.
      * The Beeg extractor uses the site's play_url endpoint instead of the retired
