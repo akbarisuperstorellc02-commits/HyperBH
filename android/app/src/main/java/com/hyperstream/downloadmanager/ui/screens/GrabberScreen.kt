@@ -173,12 +173,28 @@ fun GrabberScreen(
                         }
 
                         OutlinedButton(
-                            onClick = { showEmbeddedBrowser = !showEmbeddedBrowser },
+                            onClick = {
+                                if (!showEmbeddedBrowser) {
+                                    showBatchPanel = true
+                                    batchStatus = if (videoPageUrl.isBlank()) {
+                                        tr("Open a page to find downloadable links.", "برای یافتن پیوندها، نخست پیوند صفحه را وارد کنید.", "د لینکونو موندلو لپاره لومړی د پاڼې لینک ولیکئ.", "برای یافتن پیوندها، نخست پیوند صفحه را وارد کنید.", "افتح صفحة للعثور على روابط التنزيل.")
+                                    } else {
+                                        tr("Scanning this page for downloadable links…", "در حال جست‌وجوی پیوندهای دانلود در این صفحه…", "په دې پاڼه کې د ډاونلوډ لینکونه لټول کېږي…", "در حال جست‌وجوی پیوندهای دانلود در این صفحه…", "جارٍ البحث عن روابط التنزيل في هذه الصفحة…")
+                                    }
+                                }
+                                showEmbeddedBrowser = !showEmbeddedBrowser
+                            },
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.Language, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            Text(if (showEmbeddedBrowser) tr("Hide Browser", "بستن مرورگر", "لټونګر پټول", "إخفاء المتصفح", "إخفاء المتصفح") else tr("Browser", "مرورگر", "لټونګر", "المتصفح", "المتصفح"))
+                            Text(
+                                when {
+                                    showEmbeddedBrowser -> tr("Hide Browser", "بستن مرورگر", "لټونګر پټول", "إخفاء المتصفح", "إخفاء المتصفح")
+                                    videoPageUrl.isNotBlank() -> tr("Find links", "یافتن پیوندها", "لینکونه موندل", "یافتن پیوندها", "العثور على الروابط")
+                                    else -> tr("Browser", "مرورگر", "لټونګر", "المتصفح", "المتصفح")
+                                }
+                            )
                         }
                     }
 
@@ -202,15 +218,26 @@ fun GrabberScreen(
                                     .map { it.trim() }
                                     .filter { it.startsWith("https://", true) || it.startsWith("http://", true) }
                                     .distinct()
+                                    .take(200)
                                 batchLinksText = merged.joinToString("\n")
                                 showBatchPanel = true
-                                batchStatus = tr(
-                                    "Found ${links.size} page links. Review them, then add to the queue.",
-                                    "${links.size} پیوند در صفحه پیدا شد؛ بررسی کنید و سپس به صف دانلود اضافه کنید.",
-                                    "${links.size} لینکونه وموندل شول؛ وګورئ او بیا یې کتار ته زیات کړئ.",
-                                    "${links.size} پیوند در صفحه پیدا شد؛ بررسی کنید و سپس به صف دانلود اضافه کنید.",
-                                    "تم العثور على ${links.size} رابطاً؛ راجعها ثم أضفها إلى قائمة التنزيل."
-                                )
+                                batchStatus = if (merged.isEmpty()) {
+                                    tr(
+                                        "No downloadable links found on this page. Try another page or scroll to load its content.",
+                                        "در این صفحه پیوند قابل دانلود پیدا نشد؛ صفحه دیگری را باز کنید یا برای بارگذاری محتوا پیمایش کنید.",
+                                        "په دې پاڼه کې د ډاونلوډ وړ لینک ونه موندل شو؛ بله پاڼه پرانیزئ یا د منځپانګې د پورته کولو لپاره سکرول وکړئ.",
+                                        "در این صفحه پیوند قابل دانلود پیدا نشد؛ صفحه دیگری را باز کنید یا برای بارگذاری محتوا پیمایش کنید.",
+                                        "لم يتم العثور على روابط قابلة للتنزيل؛ جرّب صفحة أخرى أو مرّر لتحميل محتواها."
+                                    )
+                                } else {
+                                    tr(
+                                        "Found ${merged.size} unique links. Review them, then add to the queue.",
+                                        "${merged.size} پیوند یکتا پیدا شد؛ آن‌ها را بررسی کنید و به صف دانلود بیفزایید.",
+                                        "${merged.size} بېل لینکونه وموندل شول؛ وګورئ او بیا یې کتار ته زیات کړئ.",
+                                        "${merged.size} پیوند یکتا پیدا شد؛ آن‌ها را بررسی کنید و به صف دانلود بیفزایید.",
+                                        "تم العثور على ${merged.size} رابطاً فريداً؛ راجعها ثم أضفها إلى قائمة التنزيل."
+                                    )
+                                }
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
