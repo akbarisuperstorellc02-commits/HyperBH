@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
@@ -38,9 +37,7 @@ object HyperBHCredits {
     const val HEADLINE = "Created by Ahnaf Hasan Susmith with Antigravity"
     const val CREATOR_NAME = "Ahnaf Hasan Susmith"
     const val BUILT_WITH = "Antigravity"
-    const val CREATOR_EMAIL = "susdj.96@gmail.com"
-    const val GITHUB_URL = "https://github.com/djsusmith/hyperstream-android"
-    const val UPSTREAM_URL = "https://github.com/anefzaoui/misterdownloadmanager"
+    const val CREATOR_EMAIL = "Muhammadbh904@gmail.com"
     const val SUPPORT_PHONE = "+93795491191"
     const val SUPPORT_WHATSAPP_URL = "https://wa.me/93795491191"
 
@@ -122,16 +119,7 @@ fun CreditsScreen(
                             Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                             Text(localize("Email Developer"))
                         }
-                        OutlinedButton(
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.GITHUB_URL)))
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text(localize("GitHub Repo"))
-                        }
+
                     }
                 }
             }
@@ -207,33 +195,19 @@ fun CreditsScreen(
             }
         }
 
-        // Upstream Attribution Card
+        // Open-source license attribution without external repository links.
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = localize("Upstream Rust Engine & Open-Source License"),
+                        text = localize("Open-Source License"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = localize("Ported 1-to-1 from Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) by Ahmed Nefzaoui.") + "\n" +
-                            "Includes mdm-engine, mdm-torrent (librqbit), mdm-debrid, mdm-extract, mdm-geo, mdm-cnl, mdm-ipc, mdm-remote, and 86 community language catalogs.\n" +
-                            "Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).",
+                        text = localize("HyperBH includes open-source components. Their notices and license terms are provided with the application. Licensed components remain under their respective licenses, including GPL-3.0-or-later where applicable."),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.UPSTREAM_URL)))
-                            }
-                        }
-                    ) {
-                        Text(localize("View Upstream Repository"))
-                    }
                 }
             }
         }
