@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.MdmUiState
 import com.hyperstream.downloadmanager.core.SettingsUi
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
 import com.hyperstream.downloadmanager.shizuku.ShizukuManager
 import com.hyperstream.downloadmanager.shizuku.ShizukuResult
 import com.hyperstream.downloadmanager.ui.components.SmartFormatPickerSheet
@@ -158,6 +159,7 @@ fun HyperBHAppContent(
     onWhitelistDoze: () -> String = { "Doze whitelist requested via Shizuku" },
     onSilentSelfUpdate: () -> String = { "Silent APK update triggered via Shizuku" }
 ) {
+    val appContext = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(initialTab) }
     var selectedCategory by remember { mutableStateOf("All") }
     var inspectedDownloadId by remember { mutableStateOf<Long?>(null) }
@@ -513,6 +515,16 @@ fun HyperBHAppContent(
                         },
                         onStartDownloadWithHeaders = { url, fileName, conns, cat, ua, ref, cookie ->
                             onAddDownloadWithHeaders(url, fileName, conns, cat, ua, ref, cookie)
+                            selectedTab = 0
+                        },
+                        onStartYtDlpDownload = { url, cat ->
+                            YtDlpEngineManager.enqueue(
+                                context = appContext,
+                                url = url,
+                                baseDirectory = state.settings.defaultDownloadDir,
+                                category = cat,
+                                useCategoryFolders = state.settings.useCategoryFolders
+                            )
                             selectedTab = 0
                         },
                         onOpenFormatPicker = { url ->
