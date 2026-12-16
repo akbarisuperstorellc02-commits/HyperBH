@@ -35,6 +35,7 @@ object YtDlpRuntimeUpdater {
     private const val ACTIVE_VERSION = "active_version"
     private const val MAX_WHEEL_BYTES = 20L * 1024L * 1024L
     private val installMutex = Mutex()
+    @Volatile private var activatedVersion: String? = null
     private val mutableState = MutableStateFlow(YtDlpUpdateState())
     val state = mutableState.asStateFlow()
 
@@ -115,6 +116,7 @@ object YtDlpRuntimeUpdater {
                 }
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(ACTIVE_VERSION, release.version).commit()
+                activatedVersion = release.version
                 mutableState.value = mutableState.value.copy(
                     downloading = false,
                     progress = 100f,
@@ -132,8 +134,10 @@ object YtDlpRuntimeUpdater {
         }
     }
 
+    @Synchronized
     fun activateInstalled(context: Context) {
         var version = currentVersion(context)
+        if (activatedVersion == version) return
         val directory = File(context.filesDir, "ytdlp-runtime/versions/" + version)
         if (directory.isDirectory && File(directory, "yt_dlp").isDirectory) {
             activatePythonPath(directory)
@@ -142,15 +146,19 @@ object YtDlpRuntimeUpdater {
             activateBundledPython()
             version = YtDlpEngineManager.BUNDLED_YTDLP_VERSION
         }
+        activatedVersion = version
         mutableState.value = mutableState.value.copy(currentVersion = version)
     }
 
     private fun activateBundledOrPrevious(context: Context, version: String) {
         val directory = File(context.filesDir, "ytdlp-runtime/versions/" + version)
-        if (directory.isDirectory) activatePythonPath(directory)
-        else {
+        if (directory.isDirectory) {
+            activatePythonPath(directory)
+            activatedVersion = version
+        } else {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(ACTIVE_VERSION).commit()
             activateBundledPython()
+            activatedVersion = YtDlpEngineManager.BUNDLED_YTDLP_VERSION
         }
     }
 
