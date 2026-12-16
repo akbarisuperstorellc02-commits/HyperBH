@@ -203,7 +203,8 @@ object YtDlpRuntimeUpdater {
             "import sys\n" +
                 "sys.path[:] = [p for p in sys.path if '/ytdlp-runtime/versions/' not in p]\n"
         )
-        python.getModule("sys").get("path").callAttr("insert", 0, directory.absolutePath)
+        requireNotNull(python.getModule("sys").get("path"))
+            .callAttr("insert", 0, directory.absolutePath)
         clearRuntimeModules()
     }
 
@@ -211,7 +212,8 @@ object YtDlpRuntimeUpdater {
         latest != null && compareVersions(latest, current) > 0
 
     private fun loadedYtDlpVersion(): String =
-        Python.getInstance().getModule("yt_dlp.version").get("__version__").toJava(String::class.java)
+        requireNotNull(Python.getInstance().getModule("yt_dlp.version").get("__version__"))
+            .toJava(String::class.java)
 
     private fun fetchLatestRelease(): WheelRelease {
         val connection = (URL(PYPI_API).openConnection() as HttpURLConnection).apply {
