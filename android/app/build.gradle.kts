@@ -112,9 +112,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
-    // Isolated Android/Bionic yt-dlp runtime (Chaquopy embedded in the library AAR).
-    // Pinned to an exact upstream commit so the bundled yt-dlp version is reproducible.
-    implementation("com.github.ffmpegkit-maintained:yt-dlp-android:4af1947c8c6d2c227e59c325454e85f1e78f0759")
+    // Android/Bionic yt-dlp runtime (Chaquopy + CPython 3.13). Maven Central release.
+    // The yt-dlp Python wheel itself is independently updateable from inside HyperBH.
+    implementation("dev.ffmpegkit-maintained:yt-dlp-android:2.0.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
