@@ -137,16 +137,22 @@ fun NewDownloadSheet(
 
     // Ask yt-dlp for formats using the ORIGINAL page URL, not a stream URL resolved by the native probe.
     // This also supports direct media URLs, where yt-dlp may return a single source format.
-    LaunchedEffect(selectedEngine, validTarget?.uri, formatLookupAttempt) {
+    LaunchedEffect(selectedEngine, trimmedUrl, validTarget?.uri, formatLookupAttempt) {
         ytDlpFormats = emptyList()
         selectedYtDlpFormat = "best"
         formatsError = null
-        val target = validTarget
-        if (selectedEngine == "ytdlp" && target != null) {
+        // Do not depend exclusively on LinkParser: yt-dlp supports many sites
+        // that the native link classifier does not recognize.
+        val ytDlpUrl = validTarget?.uri ?: trimmedUrl
+        val isHttpUrl = ytDlpUrl.startsWith("https://", ignoreCase = true) ||
+            ytDlpUrl.startsWith("http://", ignoreCase = true)
+        if (selectedEngine == "ytdlp" && isHttpUrl) {
             formatsLoading = true
             try {
-                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, target.uri)
-                if (ytDlpFormats.isEmpty()) formatsError = "yt-dlp returned no selectable formats. You can retry or use Best available."
+                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, ytDlpUrl)
+                if (ytDlpFormats.isEmpty()) {
+                    formatsError = "yt-dlp found no selectable formats for this link. Tap to retry."
+                }
             } catch (error: Exception) {
                 formatsError = error.message ?: "Could not extract formats. Tap to retry."
             } finally {
