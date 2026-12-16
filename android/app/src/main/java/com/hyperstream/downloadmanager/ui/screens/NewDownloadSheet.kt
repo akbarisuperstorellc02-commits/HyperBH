@@ -135,7 +135,25 @@ fun NewDownloadSheet(
         LinkParser.extractDownloadableTarget(trimmedUrl)
     }
 
-    // Ask yt-dlp for formats using the ORIGINAL page URL, not a stream URL resolved by the native probe.\n    // This also supports direct media URLs, where yt-dlp may return a single source format.\n    LaunchedEffect(selectedEngine, validTarget?.uri, formatLookupAttempt) {\n        ytDlpFormats = emptyList()\n        selectedYtDlpFormat = "best"\n        formatsError = null\n        val target = validTarget\n        if (selectedEngine == "ytdlp" && target != null) {\n            formatsLoading = true\n            try {\n                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, target.uri)\n                if (ytDlpFormats.isEmpty()) formatsError = "yt-dlp returned no selectable formats. You can retry or use Best available."\n            } catch (error: Exception) {\n                formatsError = error.message ?: "Could not extract formats. Tap to retry."\n            } finally {\n                formatsLoading = false\n            }\n        }\n    }
+    // Ask yt-dlp for formats using the ORIGINAL page URL, not a stream URL resolved by the native probe.
+    // This also supports direct media URLs, where yt-dlp may return a single source format.
+    LaunchedEffect(selectedEngine, validTarget?.uri, formatLookupAttempt) {
+        ytDlpFormats = emptyList()
+        selectedYtDlpFormat = "best"
+        formatsError = null
+        val target = validTarget
+        if (selectedEngine == "ytdlp" && target != null) {
+            formatsLoading = true
+            try {
+                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, target.uri)
+                if (ytDlpFormats.isEmpty()) formatsError = "yt-dlp returned no selectable formats. You can retry or use Best available."
+            } catch (error: Exception) {
+                formatsError = error.message ?: "Could not extract formats. Tap to retry."
+            } finally {
+                formatsLoading = false
+            }
+        }
+    }
 
     // 2. Automatically probe the server (or social video extractor) when a valid URL is present
     LaunchedEffect(trimmedUrl) {
@@ -593,7 +611,13 @@ fun NewDownloadSheet(
             ) {
                 Button(
                     onClick = {
-                        // yt-dlp needs the original webpage URL to extract all available formats.\n                        // The native probe may resolve it to one direct stream and hide other qualities.\n                        val finalUrl = if (selectedEngine == "ytdlp") {\n                            validTarget?.uri ?: trimmedUrl\n                        } else {\n                            displayMeta?.resolvedUrl ?: validTarget?.uri ?: trimmedUrl\n                        }
+                        // yt-dlp needs the original webpage URL to extract all available formats.
+                        // The native probe may resolve it to one direct stream and hide other qualities.
+                        val finalUrl = if (selectedEngine == "ytdlp") {
+                            validTarget?.uri ?: trimmedUrl
+                        } else {
+                            displayMeta?.resolvedUrl ?: validTarget?.uri ?: trimmedUrl
+                        }
                         val finalName = initialRequest?.fileName?.takeIf { it.isNotBlank() }
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
