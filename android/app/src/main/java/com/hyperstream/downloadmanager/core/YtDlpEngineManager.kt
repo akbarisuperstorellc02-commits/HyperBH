@@ -210,7 +210,7 @@ class BeegIE(InfoExtractor):
 
     /** Parse the actual transfer speed reported by yt-dlp's progress logger. */
     internal fun parseSpeedBytesPerSecond(line: String): Long {
-        val match = Regex("""\\bat\\s+([0-9]+(?:\\.[0-9]+)?)\\s*(B|kB|MB|GB|KiB|MiB|GiB)/s\\b""").find(line) ?: return 0L
+        val match = Regex("""\bat\s+([0-9]+(?:\.[0-9]+)?)\s*(B|kB|MB|GB|KiB|MiB|GiB)/s\b""").find(line) ?: return 0L
         val value = match.groupValues[1].toDoubleOrNull() ?: return 0L
         val multiplier = when (match.groupValues[2]) {
             "B" -> 1.0
