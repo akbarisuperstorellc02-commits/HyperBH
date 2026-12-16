@@ -555,6 +555,13 @@ pub async fn probe_media_url(
         if let Ok(val) = probe_social_embed_or_cobalt(&client, clean_url, platform, rules).await {
             return Ok(val);
         }
+        // A social/video page URL is not a media file. Falling through to the
+        // generic HTTP probe fabricates an "Original File (MP4)" stream whose
+        // URL is still the HTML page. Fail closed so the UI can hand the page
+        // to the independent yt-dlp engine instead.
+        if platform == "SocialVideo" {
+            return Err("Video page could not be resolved to a direct media stream; use yt-dlp or a supported extractor".to_string());
+        }
     }
 
     probe_direct_url(&client, clean_url, platform, rules).await
