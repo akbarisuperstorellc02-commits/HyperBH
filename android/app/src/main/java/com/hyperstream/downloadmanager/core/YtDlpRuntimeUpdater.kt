@@ -204,7 +204,7 @@ object YtDlpRuntimeUpdater {
         latest != null && compareVersions(latest, current) > 0
 
     private fun loadedYtDlpVersion(): String =
-        Python.getInstance().getModule("yt_dlp").get("__version__").toJava(String::class.java)
+        Python.getInstance().getModule("yt_dlp.version").get("__version__").toJava(String::class.java)
 
     private fun fetchLatestRelease(): WheelRelease {
         val connection = (URL(PYPI_API).openConnection() as HttpURLConnection).apply {
