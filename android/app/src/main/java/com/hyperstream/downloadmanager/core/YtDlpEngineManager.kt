@@ -126,12 +126,22 @@ object YtDlpEngineManager {
                             ).toJava(Int::class.javaObjectType)
                     }
                     if (responseCode != 0) {
+                        if (control.isCancelled()) throw YtDlpCancelledException()
                         throw YtDlpException("yt-dlp exited with code $responseCode")
                     }
                     update(id) { it.copy(progress = 100f, etaSeconds = 0L, speedBytesPerSecond = 0L, status = "Completed") }
                 }
             } catch (error: Exception) {
-                update(id) { it.copy(status = "Failed", speedBytesPerSecond = 0L, errorMessage = error.message ?: "yt-dlp download failed") }
+                val cancelled = control.isCancelled() || error is YtDlpCancelledException
+                update(id) {
+                    it.copy(
+                        status = if (cancelled) "Cancelled" else "Failed",
+                        speedBytesPerSecond = 0L,
+                        errorMessage = if (cancelled) null else error.message ?: "yt-dlp download failed"
+                    )
+                }
+            } finally {
+                controls.remove(id)
             }
         }
         return id
