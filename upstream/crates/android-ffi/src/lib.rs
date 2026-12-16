@@ -166,6 +166,14 @@ mod tests {
             "Facebook"
         );
         assert_eq!(
+            extractors::detect_platform("https://beeg.com/-0862688532009639"),
+            "SocialVideo"
+        );
+        assert_eq!(
+            extractors::detect_platform("https://www.xvideos.com/video123/example"),
+            "SocialVideo"
+        );
+        assert_eq!(
             extractors::extract_youtube_video_id(
                 "https://youtube.com/watch?v=paZ0RGJ0cj0&is=dFhWHpvEd4amMzs6"
             ),
