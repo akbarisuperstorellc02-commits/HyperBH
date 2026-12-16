@@ -461,6 +461,11 @@ fun SettingsAndUpdaterScreen(
             }
         }
 
+        // Isolated yt-dlp release monitor. This does not replace or modify the native download engine.
+        item {
+            YtDlpReleaseCard()
+        }
+
         // 2. App information and direct developer contact.
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
