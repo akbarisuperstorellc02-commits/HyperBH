@@ -59,13 +59,14 @@ def download(url, output_template, format_id, callback, control, concurrent_frag
         speed_line = ("at %.2fB/s" % speed) if isinstance(speed, (int, float)) and speed >= 0 else ""
         fragment_index = int(data.get("fragment_index") or 0)
         fragment_count = int(data.get("fragment_count") or 0)
-        output_path = str(data.get("filename") or data.get("tmpfilename") or "")
+        output_path = str(data.get("filename") or "")
+        temp_path = str(data.get("tmpfilename") or "")
         try:
             callback.onProgressUpdate(percent, eta, speed_line)
         except Exception:
             pass
         try:
-            control.reportMetrics(int(speed or 0), fragment_index, fragment_count, output_path)
+            control.reportMetrics(int(speed or 0), fragment_index, fragment_count, output_path, temp_path)
         except Exception:
             pass
 
