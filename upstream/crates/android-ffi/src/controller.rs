@@ -1053,8 +1053,9 @@ impl AndroidCoreController {
             }
 
             if is_yt {
-                // visionOS streams support 8 MB ranged requests at full speed across 0..100%;
-                // fallback clients use 2 MB (or 512 KB for audio).
+                // Preserve the user's configured connection ceiling (up to 128) for
+                // YouTube ranged streams. The request cap controls bytes per request,
+                // not the number of parallel connections.
                 opts.request_cap = Some(if effective_url.contains("c=VISIONOS") {
                     8 * 1024 * 1024
                 } else if effective_url.contains("mime=audio") {
@@ -1062,11 +1063,7 @@ impl AndroidCoreController {
                 } else {
                     2 * 1024 * 1024
                 });
-                opts.max_connections = if effective_url.contains("c=VISIONOS") {
-                    clamp_connections_unlocked(max_conns)
-                } else {
-                    clamp_connections_unlocked(max_conns).min(16)
-                };
+                opts.max_connections = clamp_connections_unlocked(max_conns);
             } else if is_social_cdn {
                 opts.request_cap = Some(16 * 1024 * 1024);
                 opts.max_connections = clamp_connections_unlocked(max_conns);
