@@ -493,13 +493,14 @@ fun HyperBHAppContent(
                             activePickerUrl = null
                             onClearPendingSharedUrl()
                         },
-                        onStartYtDlpDownload = { videoPageUrl, cat ->
+                        onStartYtDlpDownload = { videoPageUrl, cat, formatId ->
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = videoPageUrl,
                                 baseDirectory = state.settings.defaultDownloadDir,
                                 category = cat,
-                                useCategoryFolders = state.settings.useCategoryFolders
+                                useCategoryFolders = state.settings.useCategoryFolders,
+                                formatId = formatId
                             )
                             selectedTab = 0
                             activePickerUrl = null
@@ -534,7 +535,7 @@ fun HyperBHAppContent(
                         },
                         initialEngine = selectedDownloadEngine,
                         onEngineSelected = { selectedDownloadEngine = it },
-                        onStartYtDlpDownload = { url, cat ->
+                        onStartYtDlpDownload = { url, cat, formatId ->
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = url,
