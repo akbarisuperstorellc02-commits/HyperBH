@@ -252,6 +252,6 @@ Contributions, feature suggestions, and bug reports are warmly welcome!
 ## 📜 License & Credits
 
 - **License:** Distributed under the **GNU General Public License v3.0 or later** ([GPL-3.0-or-later](LICENSE)).
-- **Creator & Maintainer:** **Ahnaf Hasan Susmith** ([@djsusmith](https://github.com/djsusmith)) • [`susdj.96@gmail.com`](mailto:susdj.96@gmail.com)
+- **Creator & Maintainer:** **Muhammad Bh** • [`Muhammadbh904@gmail.com`](mailto:Muhammadbh904@gmail.com)
 - **Built with:** Developed using Google Antigravity on native ARM64 Android (Snapdragon 8 Elite).
 - **Core Engine Attribution:** Built upon the architecture of [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) by Ahmed Nefzaoui.
