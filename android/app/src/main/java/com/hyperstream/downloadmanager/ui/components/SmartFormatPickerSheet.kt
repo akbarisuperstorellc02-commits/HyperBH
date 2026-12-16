@@ -65,6 +65,7 @@ import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.ProbeResultUi
 import com.hyperstream.downloadmanager.core.ProbedStreamUi
 import com.hyperstream.downloadmanager.browser.LinkParser
+import com.hyperstream.downloadmanager.browser.LinkKind
 import com.hyperstream.downloadmanager.ui.screens.formatBytes
 import com.hyperstream.downloadmanager.ui.screens.localize
 import kotlinx.coroutines.launch
@@ -249,7 +250,7 @@ fun SmartFormatPickerSheet(
                                 Text(localize("Retry"))
                             }
                             if (onStartYtDlpDownload != null &&
-                                LinkParser.extractDownloadableTarget(url)?.kind == LinkParser.LinkKind.VIDEO_STREAM_PAGE
+                                LinkParser.extractDownloadableTarget(url)?.kind == LinkKind.VIDEO_STREAM_PAGE
                             ) {
                                 Button(
                                     onClick = {
