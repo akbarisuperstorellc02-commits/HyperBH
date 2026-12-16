@@ -39,8 +39,8 @@ class SegmentMapAndThemeTest {
         assertEquals("Created by Ahnaf Hasan Susmith with Antigravity", HyperBHCredits.HEADLINE)
         assertEquals("Ahnaf Hasan Susmith", HyperBHCredits.CREATOR_NAME)
         assertEquals("Antigravity", HyperBHCredits.BUILT_WITH)
-        assertEquals("susdj.96@gmail.com", HyperBHCredits.CREATOR_EMAIL)
-        assertEquals("mailto:susdj.96@gmail.com", HyperBHCredits.mailtoUri())
+        assertEquals("Muhammadbh904@gmail.com", HyperBHCredits.CREATOR_EMAIL)
+        assertEquals("mailto:Muhammadbh904@gmail.com", HyperBHCredits.mailtoUri())
     }
 
     @Test
