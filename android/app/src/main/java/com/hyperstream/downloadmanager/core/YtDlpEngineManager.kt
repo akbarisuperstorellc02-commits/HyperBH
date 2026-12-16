@@ -79,10 +79,14 @@ object YtDlpEngineManager {
                     update(id) { it.copy(status = "Downloading") }
 
                     // "best" selects a single combined format, avoiding an FFmpeg dependency.
+                    // Ship a site-specific Beeg extractor plugin without modifying the
+                    // bundled yt-dlp package or the native HyperBH download engine.
+                    val pluginDirectory = ensureBeegPlugin(context)
                     val request = YtDlpRequest(url)
                         .setOutputTemplate(File(directory, "%(title)s [%(id)s].%(ext)s").absolutePath)
                         .addOption("-f", "best")
                         .addOption("--no-playlist")
+                        .addOption("--plugin-dirs", pluginDirectory.absolutePath)
 
                     val callback = DownloadProgressCallback { progress, etaSeconds, _ ->
                         mutableDownloads.update { list ->
@@ -109,6 +113,82 @@ object YtDlpEngineManager {
             }
         }
         return id
+    }
+
+    
+    /**
+     * Installs a private yt-dlp extractor plugin into app-private storage.
+     * The Beeg extractor uses the site's play_url endpoint instead of the retired
+     * facts/file JSON endpoint that currently returns HTTP 400 for many videos.
+     * It is loaded only by the independent yt-dlp queue via --plugin-dirs.
+     */
+    private fun ensureBeegPlugin(context: Context): File {
+        val root = File(context.filesDir, "ytdlp-plugins")
+        val extractorDir = File(root, "yt_dlp_plugins/extractor")
+        if (!extractorDir.exists() && !extractorDir.mkdirs()) {
+            throw IOException("Cannot create yt-dlp plugin directory")
+        }
+
+        File(root, "yt_dlp_plugins/__init__.py").writeText(
+            "# HyperBH private yt-dlp plugins\\n",
+            Charsets.UTF_8
+        )
+        File(extractorDir, "__init__.py").writeText(
+            "# HyperBH site extractors\\n",
+            Charsets.UTF_8
+        )
+
+        val plugin = """from urllib.parse import urljoin
+
+from yt_dlp.extractor.common import InfoExtractor
+
+
+class BeegIE(InfoExtractor):
+    IE_NAME = "beeg"
+    _VALID_URL = r"https?://(?:www\\.)?beeg\\.com/(?:video/)?-?(?P<id>0?\\d+)(?:[/?#].*)?$"
+    _TESTS = [{
+        "url": "https://beeg.com/-0862688532009639",
+        "only_matching": True,
+    }]
+
+    def _real_extract(self, url):
+        video_id = self._match_id(url)
+        webpage = self._download_webpage(url, video_id)
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Origin": "https://beeg.com",
+            "Referer": "https://beeg.com/",
+        }
+
+        # Beeg moved playback manifests to this endpoint. Do not call the
+        # obsolete /facts/file endpoint, which is the source of HTTP 400.
+        play_path = self._download_webpage(
+            f"https://store.externulls.com/video/play_url/{video_id}",
+            video_id, "Downloading Beeg playback URL", headers=headers)
+        play_path = (play_path or "").strip().strip('"')
+        if not play_path:
+            self.raise_no_formats("Beeg returned an empty playback URL", expected=True)
+
+        manifest_url = urljoin("https://video.beeg.com/", play_path)
+        formats = self._extract_m3u8_formats(
+            manifest_url, video_id, ext="mp4", m3u8_id="hls",
+            headers=headers, fatal=True)
+        if not formats:
+            self.raise_no_formats("Beeg did not provide playable HLS formats", expected=True)
+
+        title = self._og_search_title(webpage, default=f"Beeg {video_id}")
+        return {
+            "id": video_id,
+            "title": title,
+            "display_id": video_id,
+            "formats": formats,
+            "age_limit": self._rta_search(webpage),
+        }
+"""
+        File(extractorDir, "beeg.py").writeText(plugin, Charsets.UTF_8)
+        return root
     }
 
     private inline fun update(id: Long, transform: (YtDlpDownloadUi) -> YtDlpDownloadUi) {
