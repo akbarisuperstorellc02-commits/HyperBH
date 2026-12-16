@@ -46,10 +46,21 @@ fun GrabberScreen(
     repository: MdmRepository,
     onOpenFormatPicker: (url: String) -> Unit,
     onQueueUrls: (List<String>) -> Unit,
+    localeCode: String = "en",
     modifier: Modifier = Modifier
 ) {
+    val language = localeCode.lowercase()
+    fun tr(en: String, faAf: String, ps: String, fa: String, ar: String): String = when (language) {
+        "fa-af" -> faAf
+        "ps", "ps-af" -> ps
+        "fa" -> fa
+        "ar" -> ar
+        else -> en
+    }
     var videoPageUrl by remember { mutableStateOf("") }
-    var batchPattern by remember { mutableStateOf("https://mirror.example.org/part[01-10].rar") }
+    var batchLinksText by remember { mutableStateOf("") }
+    var showBatchPanel by remember { mutableStateOf(false) }
+    var batchStatus by remember { mutableStateOf<String?>(null) }
     var showEmbeddedBrowser by remember { mutableStateOf(false) }
     var isUpdatingExtractors by remember { mutableStateOf(false) }
     var extractorStatus by remember { mutableStateOf<String?>(null) }
@@ -73,7 +84,7 @@ fun GrabberScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Universal Media Grabber",
+                            text = tr("Universal Media Grabber", "دریافت‌کننده رسانه", "د رسنیو ترلاسه کوونکی", "دریافت‌کننده رسانه", "أداة تنزيل الوسائط"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -85,9 +96,9 @@ fun GrabberScreen(
                                     scope.launch {
                                         try {
                                             val ver = repository.updateExtractors()
-                                            extractorStatus = "Extractors updated (v$ver)"
+                                            extractorStatus = tr("Extractors updated (v$ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "استخراجوونکي تازه شول (نسخه $ver)", "استخراج‌کننده‌ها به‌روز شدند (نسخه $ver)", "تم تحديث أدوات الاستخراج (الإصدار $ver)")
                                         } catch (e: Exception) {
-                                            extractorStatus = "Update failed: ${e.message}"
+                                            extractorStatus = tr("Update failed: ${e.message}", "به‌روزرسانی ناموفق بود: ${e.message}", "تازه کول ناکام شول: ${e.message}", "به‌روزرسانی ناموفق بود: ${e.message}", "فشل التحديث: ${e.message}")
                                         } finally {
                                             isUpdatingExtractors = false
                                         }
@@ -102,12 +113,18 @@ fun GrabberScreen(
                                 Icon(Icons.Default.Update, contentDescription = null, modifier = Modifier.height(16.dp))
                             }
                             Spacer(Modifier.width(4.dp))
-                            Text("Update Extractors")
+                            Text(tr("Update Extractors", "به‌روزرسانی استخراج‌کننده‌ها", "استخراجوونکي تازه کول", "به‌روزرسانی استخراج‌کننده‌ها", "تحديث أدوات الاستخراج"))
                         }
                     }
 
                     Text(
-                        text = "Download from YouTube, TikTok (No Watermark), Instagram Reels, Facebook, X/Twitter, or any web video stream in full quality or as MP3.",
+                        text = tr(
+                            "Download from YouTube, TikTok (No Watermark), Instagram Reels, Facebook, X/Twitter, or any web video stream in full quality or as MP3.",
+                            "از یوتیوب، تیک‌تاک (بدون واترمارک)، ریلز اینستاگرام، فیسبوک، ایکس/توییتر و سایر وب‌سایت‌ها با کیفیت اصلی یا به‌صورت MP3 دانلود کنید.",
+                            "له یوټیوب، ټیک‌ټاک (بې واټرمارک)، انسټاګرام ریلز، فېسبوک، اېکس/ټویټر او نورو وېب‌پاڼو څخه په بشپړ کیفیت یا MP3 بڼه ډاونلوډ وکړئ.",
+                            "از یوتیوب، تیک‌تاک (بدون علامت آبی)، ریلز اینستاگرام، فیسبوک، ایکس/توییتر و سایر وب‌سایت‌ها با کیفیت کامل یا MP3 دانلود کنید.",
+                            "نزّل من YouTube وTikTok (دون علامة مائية) وInstagram Reels وFacebook وX/Twitter أو أي فيديو ويب بالجودة الكاملة أو بصيغة MP3."
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -130,7 +147,7 @@ fun GrabberScreen(
                     OutlinedTextField(
                         value = videoPageUrl,
                         onValueChange = { videoPageUrl = it },
-                        label = { Text("Paste Video or Social Media Link") },
+                        label = { Text(tr("Paste Video or Social Media Link", "پیوند ویدیو یا شبکه اجتماعی را وارد کنید", "د ویډیو یا ټولنیزې رسنۍ لینک ولیکئ", "پیوند ویدیو یا شبکه اجتماعی را وارد کنید", "ألصق رابط الفيديو أو التواصل الاجتماعي")) },
                         placeholder = { Text("https://youtube.com/watch?v=... or tiktok.com/...") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -152,7 +169,7 @@ fun GrabberScreen(
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Analyze & Choose Quality", fontWeight = FontWeight.Bold)
+                            Text(tr("Analyze & Choose Quality", "تحلیل و انتخاب کیفیت", "شننه او د کیفیت ټاکل", "تحلیل و انتخاب کیفیت", "تحليل واختيار الجودة"), fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
@@ -161,19 +178,40 @@ fun GrabberScreen(
                         ) {
                             Icon(Icons.Default.Language, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            Text(if (showEmbeddedBrowser) "Hide Browser" else "Browser")
+                            Text(if (showEmbeddedBrowser) tr("Hide Browser", "بستن مرورگر", "لټونګر پټول", "إخفاء المتصفح", "إخفاء المتصفح") else tr("Browser", "مرورگر", "لټونګر", "المتصفح", "المتصفح"))
                         }
                     }
 
                     if (showEmbeddedBrowser) {
                         Text(
-                            text = "Built-In Browser Sniffer (Scroll freely, tap Fullscreen ⛶, or tap 'Download Video' when media plays):",
+                            text = tr(
+                                "Built-In Browser Sniffer (Scroll freely, tap Fullscreen ⛶, or tap 'Download Video' when media plays):",
+                                "مرورگر داخلی: آزادانه پیمایش کنید؛ برای تمام‌صفحه روی ⛶ بزنید یا هنگام پخش رسانه «دانلود ویدیو» را انتخاب کنید.",
+                                "داخلي لټونګر: په ازاد ډول سکرول وکړئ؛ د بشپړ سکرین لپاره ⛶ کېکاږئ، یا د رسنۍ د غږېدو پر مهال «ویډیو ډاونلوډ» وټاکئ.",
+                                "مرورگر داخلی: آزادانه پیمایش کنید؛ برای تمام‌صفحه روی ⛶ بزنید یا هنگام پخش رسانه «دانلود ویدیو» را انتخاب کنید.",
+                                "المتصفح المدمج: مرّر بحرية، واضغط ⛶ لملء الشاشة، أو اختر «تنزيل الفيديو» أثناء تشغيل الوسائط."
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         VideoGrabberWebView(
                             initialUrl = videoPageUrl.ifBlank { "https://m.youtube.com" },
                             onDownloadDetectedMedia = { url -> onOpenFormatPicker(url) },
+                            onPageLinksDetected = { links ->
+                                val merged = (batchLinksText.lines() + links)
+                                    .map { it.trim() }
+                                    .filter { it.startsWith("https://", true) || it.startsWith("http://", true) }
+                                    .distinct()
+                                batchLinksText = merged.joinToString("\n")
+                                showBatchPanel = true
+                                batchStatus = tr(
+                                    "Found ${links.size} page links. Review them, then add to the queue.",
+                                    "${links.size} پیوند در صفحه پیدا شد؛ بررسی کنید و سپس به صف دانلود اضافه کنید.",
+                                    "${links.size} لینکونه وموندل شول؛ وګورئ او بیا یې کتار ته زیات کړئ.",
+                                    "${links.size} پیوند در صفحه پیدا شد؛ بررسی کنید و سپس به صف دانلود اضافه کنید.",
+                                    "تم العثور على ${links.size} رابطاً؛ راجعها ثم أضفها إلى قائمة التنزيل."
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(500.dp)
@@ -185,34 +223,62 @@ fun GrabberScreen(
 
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Batch Pattern Generator & Click'n'Load 2",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Expand numeric [01-10] or alphabetic ranges, or receive Click'n'Load 2 packages on 127.0.0.1:9666.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = batchPattern,
-                        onValueChange = { batchPattern = it },
-                        label = { Text("Batch URL Pattern") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            onQueueUrls(
-                                (1..5).map { idx ->
-                                    batchPattern.replace("[01-10]", String.format("%02d", idx))
-                                }
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("Batch download", "دانلود گروهی", "ډله‌ییز ډاونلوډ", "دانلود گروهی", "التنزيل الجماعي"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = tr("Add several links at once", "چند پیوند را یک‌جا اضافه کنید", "څو لینکونه یوځای اضافه کړئ", "چند پیوند را یک‌جا اضافه کنید", "أضف عدة روابط دفعة واحدة"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Queue Batch Links")
+                        OutlinedButton(onClick = { showBatchPanel = !showBatchPanel }) {
+                            Text(if (showBatchPanel) tr("Close", "بستن", "تړل", "بستن", "إغلاق") else tr("Open", "باز کردن", "پرانیستل", "باز کردن", "فتح"))
+                        }
+                    }
+                    if (showBatchPanel) {
+                        OutlinedTextField(
+                            value = batchLinksText,
+                            onValueChange = { batchLinksText = it; batchStatus = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            maxLines = 5,
+                            label = { Text(tr("One URL per line", "هر پیوند در یک خط", "په هره کرښه کې یو لینک", "هر پیوند در یک خط", "رابط واحد في كل سطر")) },
+                            placeholder = { Text("https://example.com/file1.zip\nhttps://example.com/file2.zip") }
+                        )
+                        Button(
+                            onClick = {
+                                val entries = batchLinksText.lines()
+                                    .map { it.trim() }
+                                    .filter { it.isNotBlank() }
+                                    .distinct()
+                                val valid = entries.filter {
+                                    it.startsWith("https://", true) || it.startsWith("http://", true) || it.startsWith("magnet:", true)
+                                }
+                                if (valid.isEmpty()) {
+                                    batchStatus = tr("Enter at least one valid link.", "حداقل یک پیوند معتبر وارد کنید.", "لږ تر لږه یو سم لینک ولیکئ.", "حداقل یک پیوند معتبر وارد کنید.", "أدخل رابطاً صالحاً واحداً على الأقل.")
+                                } else {
+                                    onQueueUrls(valid)
+                                    batchStatus = tr("${valid.size} links added to the download queue.", "${valid.size} پیوند به صف دانلود اضافه شد.", "${valid.size} لینکونه د ډاونلوډ کتار ته زیات شول.", "${valid.size} پیوند به صف دانلود اضافه شد.", "تمت إضافة ${valid.size} روابط إلى قائمة التنزيل.")
+                                    batchLinksText = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr("Add to download queue", "افزودن به صف دانلود", "ډاونلوډ کتار ته اضافه کول", "افزودن به صف دانلود", "أضف إلى قائمة التنزيل"))
+                        }
+                        batchStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }

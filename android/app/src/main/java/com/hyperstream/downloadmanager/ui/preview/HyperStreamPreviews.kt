@@ -3,14 +3,14 @@ package com.hyperstream.downloadmanager.ui.preview
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.hyperstream.downloadmanager.core.MdmRepository
-import com.hyperstream.downloadmanager.ui.HyperStreamAppContent
+import com.hyperstream.downloadmanager.ui.HyperBHAppContent
 import com.hyperstream.downloadmanager.ui.screens.ProgressInspectorSheet
-import com.hyperstream.downloadmanager.ui.theme.HyperStreamTheme
+import com.hyperstream.downloadmanager.ui.theme.HyperBHTheme
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "1. Main Downloads (128 Threads)")
 @Composable
 fun MainDownloadsDashboardPreview() {
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = MdmRepository.sampleInitialState(),
         initialTab = 0
     )
@@ -20,7 +20,7 @@ fun MainDownloadsDashboardPreview() {
 @Composable
 fun ProgressInspector128ThreadsPreview() {
     val sample = MdmRepository.sampleInitialState().downloads.first()
-    HyperStreamTheme(themeId = "classic", darkModePref = "dark") {
+    HyperBHTheme(themeId = "classic", darkModePref = "dark") {
         ProgressInspectorSheet(
             item = sample,
             onDismiss = {},
@@ -34,7 +34,7 @@ fun ProgressInspector128ThreadsPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "3. BitTorrent Swarm & RSS")
 @Composable
 fun TorrentSwarmInspectorPreview() {
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = MdmRepository.sampleInitialState(),
         initialTab = 1
     )
@@ -43,7 +43,7 @@ fun TorrentSwarmInspectorPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "4. Video & Batch Grabber")
 @Composable
 fun VideoAndBatchGrabberPreview() {
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = MdmRepository.sampleInitialState(),
         initialTab = 2
     )
@@ -52,7 +52,7 @@ fun VideoAndBatchGrabberPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "5. Queues & Overnight Scheduler")
 @Composable
 fun QueuesAndSchedulerPreview() {
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = MdmRepository.sampleInitialState(),
         initialTab = 3
     )
@@ -61,7 +61,7 @@ fun QueuesAndSchedulerPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "6. Settings, Shizuku & Upstream Updater")
 @Composable
 fun SettingsShizukuUpdaterPreview() {
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = MdmRepository.sampleInitialState(),
         initialTab = 4
     )
@@ -70,7 +70,7 @@ fun SettingsShizukuUpdaterPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "7. Credits — Ahnaf Hasan Susmith")
 @Composable
 fun CreditsPagePreview() {
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = MdmRepository.sampleInitialState(),
         initialTab = 5
     )

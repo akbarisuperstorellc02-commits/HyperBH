@@ -34,13 +34,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-object HyperStreamCredits {
+object HyperBHCredits {
     const val HEADLINE = "Created by Ahnaf Hasan Susmith with Antigravity"
     const val CREATOR_NAME = "Ahnaf Hasan Susmith"
     const val BUILT_WITH = "Antigravity"
     const val CREATOR_EMAIL = "susdj.96@gmail.com"
     const val GITHUB_URL = "https://github.com/djsusmith/hyperstream-android"
     const val UPSTREAM_URL = "https://github.com/anefzaoui/misterdownloadmanager"
+    const val SUPPORT_PHONE = "+93795491191"
+    const val SUPPORT_WHATSAPP_URL = "https://wa.me/93795491191"
 
     fun mailtoUri(): String = "mailto:$CREATOR_EMAIL"
 }
@@ -80,25 +82,25 @@ fun CreditsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Bolt,
-                            contentDescription = "HyperStream Icon",
+                            contentDescription = "HyperBH Icon",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(44.dp)
                         )
                     }
                     Text(
-                        text = "HyperStream Download Manager",
+                        text = localize("HyperBH Download Manager"),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = HyperStreamCredits.HEADLINE,
+                        text = HyperBHCredits.HEADLINE,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = HyperStreamCredits.CREATOR_EMAIL,
+                        text = HyperBHCredits.CREATOR_EMAIL,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -110,25 +112,25 @@ fun CreditsScreen(
                         Button(
                             onClick = {
                                 runCatching {
-                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(HyperStreamCredits.mailtoUri())).apply {
-                                        putExtra(Intent.EXTRA_SUBJECT, "HyperStream Download Manager Feedback")
+                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(HyperBHCredits.mailtoUri())).apply {
+                                        putExtra(Intent.EXTRA_SUBJECT, "HyperBH Download Manager Feedback")
                                     }
                                     context.startActivity(intent)
                                 }
                             }
                         ) {
                             Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text("Email Developer")
+                            Text(localize("Email Developer"))
                         }
                         OutlinedButton(
                             onClick = {
                                 runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperStreamCredits.GITHUB_URL)))
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.GITHUB_URL)))
                                 }
                             }
                         ) {
                             Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                            Text("GitHub Repo")
+                            Text(localize("GitHub Repo"))
                         }
                     }
                 }
@@ -152,18 +154,55 @@ fun CreditsScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Author & Android Port Engineering",
+                            text = localize("Author & Android Port Engineering"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
-                        text = "• Creator: ${HyperStreamCredits.CREATOR_NAME}\n" +
-                            "• Built With: ${HyperStreamCredits.BUILT_WITH} (Google DeepMind Advanced Agentic Coding)\n" +
-                            "• Contact: ${HyperStreamCredits.CREATOR_EMAIL}\n" +
+                        text = "• ${localize("Creator")}: ${HyperBHCredits.CREATOR_NAME}\n" +
+                            "• Built With: ${HyperBHCredits.BUILT_WITH} (Google DeepMind Advanced Agentic Coding)\n" +
+                            "• Contact: ${HyperBHCredits.CREATOR_EMAIL}\n" +
                             "• Target Architecture: ARM64 (aarch64-linux-android) • 128-Thread Segmented Engine + Shizuku + Foreground WakeLock",
                         style = MaterialTheme.typography.bodyMedium
                     )
+                }
+            }
+        }
+
+        // HyperBH Support Contact
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = localize("HyperBH Support"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${localize("WhatsApp")}: ${HyperBHCredits.SUPPORT_PHONE}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Button(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.SUPPORT_WHATSAPP_URL))
+                                )
+                            }
+                        }
+                    ) {
+                        Text(localize("Contact Support on WhatsApp"))
+                    }
                 }
             }
         }
@@ -176,12 +215,12 @@ fun CreditsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Upstream Rust Engine & Open-Source License",
+                        text = localize("Upstream Rust Engine & Open-Source License"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Ported 1-to-1 from Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) by Ahmed Nefzaoui.\n" +
+                        text = localize("Ported 1-to-1 from Mister Download Manager (anefzaoui/misterdownloadmanager v0.5.2) by Ahmed Nefzaoui.") + "\n" +
                             "Includes mdm-engine, mdm-torrent (librqbit), mdm-debrid, mdm-extract, mdm-geo, mdm-cnl, mdm-ipc, mdm-remote, and 86 community language catalogs.\n" +
                             "Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).",
                         style = MaterialTheme.typography.bodySmall
@@ -189,11 +228,11 @@ fun CreditsScreen(
                     OutlinedButton(
                         onClick = {
                             runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperStreamCredits.UPSTREAM_URL)))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HyperBHCredits.UPSTREAM_URL)))
                             }
                         }
                     ) {
-                        Text("View Upstream Repository")
+                        Text(localize("View Upstream Repository"))
                     }
                 }
             }

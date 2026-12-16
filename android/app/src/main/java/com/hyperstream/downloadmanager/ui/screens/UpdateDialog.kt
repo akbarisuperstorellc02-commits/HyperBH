@@ -34,7 +34,7 @@ import com.hyperstream.downloadmanager.updater.UpdateCheckResult
 import kotlinx.coroutines.launch
 
 /**
- * In-app update dialog: downloads the APK inside HyperStream with live progress, verifies it and
+ * In-app update dialog: downloads the APK inside HyperBH with live progress, verifies it and
  * launches the Android installer. The installer then offers "Open" to restart on the new version.
  */
 @Composable
@@ -71,7 +71,7 @@ fun UpdateDialog(
         },
         title = {
             Text(
-                text = "Update available: v${update.version}",
+                text = localize("Update available:") + " v${update.version}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -79,7 +79,7 @@ fun UpdateDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Installed: v${BuildConfig.VERSION_NAME}  →  New: v${update.version}",
+                    text = localize("Installed:") + " v${BuildConfig.VERSION_NAME}  →  New: v${update.version}",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 when (val s = selfUpdate) {
@@ -89,27 +89,27 @@ fun UpdateDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "Downloading… ${formatMb(s.downloadedBytes)}" +
+                            text = localize("Downloading…") + " ${formatMb(s.downloadedBytes)}" +
                                 if (s.totalBytes > 0) " / ${formatMb(s.totalBytes)} (${(s.fraction * 100).toInt()}%)" else "",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     SelfUpdateState.Verifying -> {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text("Verifying checksum and signature…", style = MaterialTheme.typography.bodySmall)
+                        Text(localize("Verifying checksum and signature…"), style = MaterialTheme.typography.bodySmall)
                     }
                     is SelfUpdateState.NeedsInstallPermission -> Text(
-                        "Allow \"Install unknown apps\" for HyperStream, then come back — the install will continue automatically.",
+                        localize("Allow \"Install unknown apps\" for HyperBH, then come back — the install will continue automatically."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     is SelfUpdateState.Installing -> Text(
-                        "Installer opened. Tap Update, then Open to restart HyperStream on v${update.version}.",
+                        localize("Installer opened. Tap Update, then Open to restart HyperBH on v") + " ${update.version}.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     is SelfUpdateState.Failed -> Text(
-                        "Update failed: ${s.message}",
+                        localize("Update failed:") + " ${s.message}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -130,20 +130,20 @@ fun UpdateDialog(
         confirmButton = {
             when (val s = selfUpdate) {
                 is SelfUpdateState.Downloading, SelfUpdateState.Verifying ->
-                    Button(onClick = {}, enabled = false) { Text("Updating…") }
+                    Button(onClick = {}, enabled = false) { Text(localize("Updating…")) }
                 is SelfUpdateState.NeedsInstallPermission ->
-                    Button(onClick = { ApkSelfUpdater.openInstallPermissionSettings(context) }) { Text("Allow install") }
+                    Button(onClick = { ApkSelfUpdater.openInstallPermissionSettings(context) }) { Text(localize("Allow install")) }
                 is SelfUpdateState.Installing ->
-                    Button(onClick = { ApkSelfUpdater.installOrRequestPermission(context, s.apk) }) { Text("Install") }
+                    Button(onClick = { ApkSelfUpdater.installOrRequestPermission(context, s.apk) }) { Text(localize("Install")) }
                 is SelfUpdateState.Failed ->
-                    Button(onClick = { start() }) { Text("Retry") }
+                    Button(onClick = { start() }) { Text(localize("Retry")) }
                 SelfUpdateState.Idle ->
-                    Button(onClick = { start() }) { Text("Update now") }
+                    Button(onClick = { start() }) { Text(localize("Update now")) }
             }
         },
         dismissButton = {
             if (!busy) {
-                TextButton(onClick = onDismiss) { Text("Later") }
+                TextButton(onClick = onDismiss) { Text(localize("Later")) }
             }
         }
     )

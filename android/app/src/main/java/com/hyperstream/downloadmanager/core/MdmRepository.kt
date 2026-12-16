@@ -1,5 +1,6 @@
 package com.hyperstream.downloadmanager.core
 
+import android.content.Context
 import com.hyperstream.downloadmanager.browser.ExternalDownloadRequest
 import com.hyperstream.downloadmanager.browser.YouTubeWebViewExtractor
 import kotlinx.coroutines.CoroutineScope
@@ -20,10 +21,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class MdmRepository(
-    private val dataDir: String = "/storage/emulated/0/Download/HyperStream/.data",
-    private val downloadsDir: String = "/storage/emulated/0/Download/HyperStream",
+    private val dataDir: String = "/storage/emulated/0/Download/HyperBH/.data",
+    private val downloadsDir: String = "/storage/emulated/0/Download/HyperBH",
     private val autoPoll: Boolean = true,
-    initialState: MdmUiState = MdmUiState()
+    initialState: MdmUiState = MdmUiState(),
+    private val persistLocaleCode: (String) -> Unit = {}
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -34,7 +36,7 @@ class MdmRepository(
     private val _uiState = MutableStateFlow(initialState)
     val uiState: StateFlow<MdmUiState> = _uiState.asStateFlow()
 
-    /** URL shared into HyperStream from another app, waiting for the format picker to open. */
+    /** URL shared into HyperBH from another app, waiting for the format picker to open. */
     private val _pendingSharedUrl = MutableStateFlow<String?>(null)
     val pendingSharedUrl: StateFlow<String?> = _pendingSharedUrl.asStateFlow()
 
@@ -79,12 +81,14 @@ class MdmRepository(
             val effectiveSettings = if (currentSettings.themeId.isNotBlank() && currentSettings.themeId != "classic") {
                 parsed.settings.copy(
                     themeId = currentSettings.themeId,
-                    darkMode = currentSettings.darkMode
+                    darkMode = currentSettings.darkMode,
+                    localeCode = currentSettings.localeCode
                 )
             } else {
                 parsed.settings.copy(
                     themeId = "obsidian",
-                    darkMode = "dark"
+                    darkMode = "dark",
+                    localeCode = currentSettings.localeCode
                 )
             }
             _uiState.value = parsed.copy(settings = effectiveSettings)
@@ -249,6 +253,7 @@ class MdmRepository(
             val next = transform(state.settings).let {
                 it.copy(maxConnections = it.maxConnections.coerceIn(1, 128))
             }
+            if (next.localeCode != state.settings.localeCode) persistLocaleCode(next.localeCode)
             MdmNative.safeExecuteCommand(
                 """{"op":"update_settings","max_connections":${next.maxConnections},"min_split_kb":${next.minSplitKb},"speed_limit_kbps":${next.speedLimitKbps},"default_download_dir":${quote(next.defaultDownloadDir)},"use_category_folders":${next.useCategoryFolders},"dns_mode":${quote(next.dnsMode)},"custom_dns_server":${quote(next.customDnsServer)},"proxy_url":${quote(next.proxyUrl)},"vpn_interface_lock":${quote(next.vpnInterfaceLock)},"vpn_kill_switch":${next.vpnKillSwitch},"shizuku_enabled":${next.shizukuEnabled},"shizuku_auto_install_apk":${next.shizukuAutoInstallApk},"shizuku_doze_whitelist":${next.shizukuDozeWhitelist},"clipboard_monitor":${next.clipboardMonitor},"browser_catch_enabled":${next.browserCatchEnabled},"cnl2_enabled":${next.cnl2Enabled},"remote_control_enabled":${next.remoteControlEnabled},"remote_control_port":${next.remoteControlPort},"update_channel":${quote(next.updateChannel)},"theme_id":${quote(next.themeId)},"dark_mode":${quote(next.darkMode)},"locale_code":${quote(next.localeCode)}}"""
             )
@@ -258,7 +263,7 @@ class MdmRepository(
 
     companion object {
         /** Public folder where finished files land (Video/, Music/, Programs/ …). */
-        const val DEFAULT_DOWNLOADS_DIR = "/storage/emulated/0/Download/HyperStream"
+        const val DEFAULT_DOWNLOADS_DIR = "/storage/emulated/0/Download/HyperBH"
 
         @Volatile private var instance: MdmRepository? = null
 
@@ -269,8 +274,22 @@ class MdmRepository(
             }
 
         /** Same instance, keyed on the app's private data folder (`files/hyperstream_data`). */
-        fun forContext(context: android.content.Context): MdmRepository =
-            getOrCreate(context.filesDir.resolve("hyperstream_data").absolutePath)
+        fun forContext(context: Context): MdmRepository {
+            instance?.let { return it }
+            return synchronized(this) {
+                instance ?: run {
+                    val preferences = context.getSharedPreferences("hyperbh_preferences", Context.MODE_PRIVATE)
+                    val savedLocale = preferences.getString("locale_code", "en") ?: "en"
+                    MdmRepository(
+                        dataDir = context.filesDir.resolve("hyperstream_data").absolutePath,
+                        initialState = MdmUiState(settings = SettingsUi(localeCode = savedLocale)),
+                        persistLocaleCode = { code ->
+                            preferences.edit().putString("locale_code", code).apply()
+                        }
+                    ).also { instance = it }
+                }
+            }
+        }
 
         /** The shared repository if the app already created it; otherwise a default-path instance. */
         val shared: MdmRepository
@@ -320,7 +339,7 @@ class MdmRepository(
                         url = "https://releases.ubuntu.com/24.04/ubuntu-24.04.2-desktop-arm64.iso",
                         category = "Programs",
                         queue = "Main",
-                        savePath = "/storage/emulated/0/Download/HyperStream/Programs/ubuntu-24.04.2-desktop-arm64.iso",
+                        savePath = "/storage/emulated/0/Download/HyperBH/Programs/ubuntu-24.04.2-desktop-arm64.iso",
                         totalBytes = 4_294_967_296L,
                         downloadedBytes = 3_312_000_000L,
                         speedBps = 142_600_000L,
@@ -341,7 +360,7 @@ class MdmRepository(
                         url = "https://download.blender.org/release/Blender4.3/Blender-4.3-Android-Assets.7z",
                         category = "Compressed",
                         queue = "Main",
-                        savePath = "/storage/emulated/0/Download/HyperStream/Compressed/Blender-4.3-Android-Assets.7z",
+                        savePath = "/storage/emulated/0/Download/HyperBH/Compressed/Blender-4.3-Android-Assets.7z",
                         totalBytes = 890_000_000L,
                         downloadedBytes = 890_000_000L,
                         speedBps = 0L,
@@ -362,7 +381,7 @@ class MdmRepository(
                         url = "https://cdn.hyperstream.dev/media/S25Ultra-Camera-RAW-Sample-8K60.mp4",
                         category = "Video",
                         queue = "Overnight",
-                        savePath = "/storage/emulated/0/Download/HyperStream/Video/S25Ultra-Camera-RAW-Sample-8K60.mp4",
+                        savePath = "/storage/emulated/0/Download/HyperBH/Video/S25Ultra-Camera-RAW-Sample-8K60.mp4",
                         totalBytes = 2_150_000_000L,
                         downloadedBytes = 640_000_000L,
                         speedBps = 0L,

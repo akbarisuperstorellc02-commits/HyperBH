@@ -32,24 +32,31 @@ android {
         applicationId = "com.hyperstream.downloadmanager"
         minSdk = 28
         targetSdk = 35
-        versionCode = 65
-        versionName = "0.6.5"
+        versionCode = 66
+        versionName = "1.0"
         buildConfigField("String", "UPSTREAM_COMMIT", "\"$upstreamCommitSha\"")
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
     }
 
-    val keystoreFile = file("hyperstream-release.keystore")
-    val hasReleaseKeystore = keystoreFile.exists()
+    // Release signing material must never be committed to source control.
+    // Configure these environment variables in CI/local build environments:
+    // BH_KEYSTORE_PATH, BH_KEYSTORE_PASSWORD, BH_KEY_ALIAS, BH_KEY_PASSWORD.
+    val keystorePath = System.getenv("BH_KEYSTORE_PATH")
+    val keystorePassword = System.getenv("BH_KEYSTORE_PASSWORD")
+    val keyAliasValue = System.getenv("BH_KEY_ALIAS")
+    val keyPasswordValue = System.getenv("BH_KEY_PASSWORD")
+    val hasReleaseSigning = listOf(keystorePath, keystorePassword, keyAliasValue, keyPasswordValue)
+        .all { !it.isNullOrBlank() } && File(keystorePath!!).isFile
 
     signingConfigs {
-        if (hasReleaseKeystore) {
+        if (hasReleaseSigning) {
             create("release") {
-                storeFile = keystoreFile
-                storePassword = "hyperstream2026"
-                keyAlias = "hyperstream"
-                keyPassword = "hyperstream2026"
+                storeFile = File(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
@@ -61,7 +68,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // Debug signing is only a development fallback. Production CI must provide BH_* secrets.
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
         debug {
             isMinifyEnabled = false
@@ -106,4 +114,17 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+}
+
+
+// Use the owner-provided HyperBH artwork committed at the repository root.
+val hyperBhIconResDir = layout.buildDirectory.dir("generated/hyperbh-res")
+android.sourceSets.getByName("main").res.srcDir(hyperBhIconResDir)
+val prepareHyperBhLauncherIcon by tasks.registering(Copy::class) {
+    from(rootProject.file("../12adf44ca2adbfa5f7887a8303394494d1e19a777f745a50345b381b5ad3cd0d.png"))
+    into(hyperBhIconResDir.map { it.dir("drawable-nodpi") })
+    rename { "hyperbh_icon.png" }
+}
+tasks.named("preBuild").configure {
+    dependsOn(prepareHyperBhLauncherIcon)
 }

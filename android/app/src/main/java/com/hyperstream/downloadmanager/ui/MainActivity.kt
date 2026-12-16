@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            HyperStreamApp(repository = repository)
+            HyperBHApp(repository = repository)
         }
     }
 
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
         when {
             req.kind == LinkKind.MAGNET || req.kind == LinkKind.TORRENT_FILE -> {
                 repository.addTorrent(req.url, sequential = true)
-                Toast.makeText(this, "HyperStream: torrent added", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "HyperBH: torrent added", Toast.LENGTH_SHORT).show()
             }
             req.isExternalBrowserHandoff && req.kind != LinkKind.VIDEO_STREAM_PAGE -> {
                 repository.setPendingExternalDownload(req)

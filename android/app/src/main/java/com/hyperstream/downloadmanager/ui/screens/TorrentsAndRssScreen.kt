@@ -45,14 +45,14 @@ fun TorrentsAndRssScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "BitTorrent Engine (DHT • PEX • LSD • UPnP/NAT-PMP • Sequential)",
+                        text = localize("BitTorrent Engine (DHT • PEX • LSD • UPnP/NAT-PMP • Sequential)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     OutlinedTextField(
                         value = magnetInput,
                         onValueChange = { magnetInput = it },
-                        label = { Text("Magnet URI or .torrent URL") },
+                        label = { Text(localize("Magnet URI or .torrent URL")) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -63,7 +63,7 @@ fun TorrentsAndRssScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = sequential, onCheckedChange = { sequential = it })
-                            Text("Download in sequential order (streamable)")
+                            Text(localize("Download in sequential order (streamable)"))
                         }
                         Button(
                             onClick = {
@@ -73,7 +73,7 @@ fun TorrentsAndRssScreen(
                                 }
                             }
                         ) {
-                            Text("Add Torrent")
+                            Text(localize("Add Torrent"))
                         }
                     }
                 }
@@ -103,7 +103,7 @@ fun TorrentsAndRssScreen(
                     }
                     if (t.peers.isNotEmpty()) {
                         Text(
-                            text = "Active Swarm Peers: " + t.peers.joinToString { "${it.addr} [${it.client}]" },
+                            text = localize("Active Swarm Peers: ") + t.peers.joinToString { "${it.addr} [${it.client}]" },
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

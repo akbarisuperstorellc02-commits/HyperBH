@@ -75,7 +75,7 @@ class HyperStreamDownloadService : Service() {
         startForeground(
             NOTIFICATION_ID,
             buildSummaryNotification(
-                title = "HyperStream 128-Thread Engine Ready",
+                title = "HyperBH 128-Thread Engine Ready",
                 text = "Monitoring downloads & queues",
                 progressPct = -1,
                 hasActive = false
@@ -139,7 +139,7 @@ class HyperStreamDownloadService : Service() {
                 val summaryTitle = if (primaryItem != null) {
                     "⏸ ${primaryItem.name} (${if (pausedPct >= 0) "$pausedPct% • " else ""}${primaryItem.status})"
                 } else {
-                    "HyperStream 128-Thread Engine Ready"
+                    "HyperBH 128-Thread Engine Ready"
                 }
                 val summarySub = if (primaryItem != null) {
                     val doneMb = String.format("%.1f MB", primaryItem.downloadedBytes / (1024.0 * 1024.0))
@@ -250,7 +250,7 @@ class HyperStreamDownloadService : Service() {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "HyperStream Active Transfers",
+                "HyperBH Active Transfers",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 setSound(null, null)

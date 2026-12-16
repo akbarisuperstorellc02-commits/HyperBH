@@ -108,18 +108,18 @@ fun ProgressInspectorSheet(
                 showBrowserCatcher = false
             },
             icon = { Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Refresh Download Link", fontWeight = FontWeight.Bold) },
+            title = { Text(localize("Refresh Download Link"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Paste a fresh link or open the source page in the built-in browser — tap Download on the page and HyperStream will catch the new URL and resume from ${(item.progressFraction * 100).toInt()}%.",
+                        text = "Paste a fresh link or open the source page in the built-in browser — tap Download on the page and HyperBH will catch the new URL and resume from ${(item.progressFraction * 100).toInt()}%.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = refreshUrlInput,
                         onValueChange = { refreshUrlInput = it },
-                        label = { Text("New Download URL") },
+                        label = { Text(localize("New Download URL")) },
                         trailingIcon = {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -144,7 +144,7 @@ fun ProgressInspectorSheet(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = "Paste",
+                                        text = localize("Paste"),
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp
@@ -201,7 +201,7 @@ fun ProgressInspectorSheet(
                         }
                     }
                 ) {
-                    Text("Refresh & Resume")
+                    Text(localize("Refresh & Resume"))
                 }
             },
             dismissButton = {
@@ -211,7 +211,7 @@ fun ProgressInspectorSheet(
                         showBrowserCatcher = false
                     }
                 ) {
-                    Text("Cancel")
+                    Text(localize("Cancel"))
                 }
             }
         )
@@ -221,11 +221,11 @@ fun ProgressInspectorSheet(
         AlertDialog(
             onDismissRequest = { showDeleteConfirmDialog = false },
             icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Delete Download?", fontWeight = FontWeight.Bold) },
+            title = { Text(localize("Delete Download?"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Are you sure you want to remove \"${item.name}\"?",
+                        text = localize("Are you sure you want to remove") + " \"${item.name}\"?",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Row(
@@ -241,7 +241,7 @@ fun ProgressInspectorSheet(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Permanently delete file from storage",
+                            text = localize("Permanently delete file from storage"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (alsoDeleteFromStorage) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                         )
@@ -260,12 +260,12 @@ fun ProgressInspectorSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete Permanently")
+                    Text(localize("Delete Permanently"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmDialog = false }) {
-                    Text("Cancel")
+                    Text(localize("Cancel"))
                 }
             }
         )
@@ -290,7 +290,7 @@ fun ProgressInspectorSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Download details",
+                    text = localize("Download details"),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -468,7 +468,7 @@ fun ProgressInspectorSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Connection map", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text(localize("Connection map"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                             Text(
                                 text = "${item.maxConnections} parallel connections",
                                 style = MaterialTheme.typography.labelSmall,
@@ -593,7 +593,7 @@ fun ProgressInspectorSheet(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Open File", fontWeight = FontWeight.Bold)
+                        Text(localize("Open File"), fontWeight = FontWeight.Bold)
                     }
                 } else if (item.status == "Failed") {
                     Button(
@@ -602,7 +602,7 @@ fun ProgressInspectorSheet(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Retry", maxLines = 1)
+                        Text(localize("Retry"), maxLines = 1)
                     }
                     if (onRefreshLink != null) {
                         OutlinedButton(
@@ -610,7 +610,7 @@ fun ProgressInspectorSheet(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Refresh", maxLines = 1)
+                            Text(localize("Refresh"), maxLines = 1)
                         }
                     }
                 } else {
@@ -633,7 +633,7 @@ fun ProgressInspectorSheet(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Refresh Link")
+                            Text(localize("Refresh Link"))
                         }
                     }
                 }
@@ -644,7 +644,7 @@ fun ProgressInspectorSheet(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Delete")
+                    Text(localize("Delete"))
                 }
             }
         }

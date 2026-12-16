@@ -1,5 +1,8 @@
 package com.hyperstream.downloadmanager.ui
 
+import com.hyperstream.downloadmanager.ui.screens.LocalHyperBHLocale
+import com.hyperstream.downloadmanager.ui.screens.localize
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,7 +77,7 @@ import com.hyperstream.downloadmanager.ui.screens.ProgressInspectorSheet
 import com.hyperstream.downloadmanager.ui.screens.QueuesAndSchedulerScreen
 import com.hyperstream.downloadmanager.ui.screens.SettingsAndUpdaterScreen
 import com.hyperstream.downloadmanager.ui.screens.TorrentsAndRssScreen
-import com.hyperstream.downloadmanager.ui.theme.HyperStreamTheme
+import com.hyperstream.downloadmanager.ui.theme.HyperBHTheme
 import com.hyperstream.downloadmanager.updater.UpdateChannel
 import com.hyperstream.downloadmanager.updater.UpdateChannelManager
 import com.hyperstream.downloadmanager.updater.UpdateCheckResult
@@ -79,7 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun HyperStreamApp(
+fun HyperBHApp(
     repository: MdmRepository = remember { MdmRepository.shared }
 ) {
     val state by repository.uiState.collectAsState()
@@ -89,7 +95,7 @@ fun HyperStreamApp(
         ShizukuManager(enabled = state.settings.shizukuEnabled)
     }
 
-    HyperStreamAppContent(
+    HyperBHAppContent(
         state = state,
         repository = repository,
         pendingSharedUrl = pendingUrl,
@@ -125,7 +131,7 @@ fun HyperStreamApp(
             }
         },
         onSilentSelfUpdate = {
-            val apkPath = "/storage/emulated/0/Download/HyperStream-v${state.settings.upstreamVersion}-arm64.apk"
+            val apkPath = "/storage/emulated/0/Download/HyperBH-v${state.settings.upstreamVersion}-arm64.apk"
             when (val res = shizukuManager.silentInstallApk(apkPath)) {
                 is ShizukuResult.Success -> "Shizuku: Installed $apkPath (${res.output})"
                 is ShizukuResult.Unavailable -> "Shizuku unavailable: ${res.reason}"
@@ -137,7 +143,7 @@ fun HyperStreamApp(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HyperStreamAppContent(
+fun HyperBHAppContent(
     state: MdmUiState,
     repository: MdmRepository = remember { MdmRepository.shared },
     initialTab: Int = 0,
@@ -196,10 +202,16 @@ fun HyperStreamAppContent(
         }
     }
 
-    // When a link is shared into HyperStream from another app, open the smart format sheet
+    // When a link is shared into HyperBH from another app, open the smart format sheet
     val sheetUrl = pendingSharedUrl ?: activePickerUrl
 
-    HyperStreamTheme(
+    val localeCode = state.settings.localeCode
+    val isRtl = localeCode in setOf("fa-AF", "fa", "ps", "ar")
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalHyperBHLocale provides localeCode
+    ) {
+    HyperBHTheme(
         themeId = state.settings.themeId,
         darkModePref = state.settings.darkMode
     ) {
@@ -212,9 +224,9 @@ fun HyperStreamAppContent(
                     ),
                     title = {
                         Column {
-                            Text("HyperStream", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                            Text("HyperBH", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
                             Text(
-                                text = "128-Thread Download Manager",
+                                text = localize("128-Thread Download Manager"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -365,14 +377,14 @@ fun HyperStreamAppContent(
                                         Icon(Icons.Default.CloudDownload, contentDescription = null)
                                     }
                                 },
-                                label = { Text("Downloads", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "دانلودها"; "ps" -> "ډاونلوډونه"; "fa" -> "دانلودها"; "ar" -> "التنزيلات"; else -> "Downloads" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.VideoLibrary, contentDescription = null) },
-                                label = { Text("Grabber", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "دریافت رسانه"; "ps" -> "رسنۍ رااخیستل"; "fa" -> "دریافت رسانه"; "ar" -> "جلب الوسائط"; else -> "Grabber" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 2,
@@ -398,28 +410,28 @@ fun HyperStreamAppContent(
                                         Icon(Icons.Default.Notifications, contentDescription = null)
                                     }
                                 },
-                                label = { Text("Notify", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "اعلان‌ها"; "ps" -> "خبرتیاوې"; "fa" -> "اعلان‌ها"; "ar" -> "الإشعارات"; else -> "Notify" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 3,
                                 onClick = { selectedTab = 3 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.Grain, contentDescription = null) },
-                                label = { Text("Torrents", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "تورنت‌ها"; "ps" -> "تورېنټونه"; "fa" -> "تورنت‌ها"; "ar" -> "التورنت"; else -> "Torrents" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 4,
                                 onClick = { selectedTab = 4 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.Schedule, contentDescription = null) },
-                                label = { Text("Schedule", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "زمان‌بندی"; "ps" -> "مهالوېش"; "fa" -> "زمان‌بندی"; "ar" -> "الجدولة"; else -> "Schedule" }, maxLines = 1, fontSize = 10.sp) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 5,
                                 onClick = { selectedTab = 5 },
                                 colors = itemColors,
                                 icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                                label = { Text("Settings", maxLines = 1, fontSize = 10.sp) }
+                                label = { Text(when (localeCode) { "fa-AF" -> "تنظیمات"; "ps" -> "امستنې"; "fa" -> "تنظیمات"; "ar" -> "الإعدادات"; else -> "Settings" }, maxLines = 1, fontSize = 10.sp) }
                             )
                         }
                     }
@@ -453,6 +465,7 @@ fun HyperStreamAppContent(
                     )
                     1 -> GrabberScreen(
                         repository = repository,
+                        localeCode = state.settings.localeCode,
                         onOpenFormatPicker = { url ->
                             activePickerUrl = url
                         },
@@ -554,7 +567,7 @@ fun HyperStreamAppContent(
                     )
                 }
 
-                // In-App Update Dialog: downloads, verifies and installs the APK inside HyperStream
+                // In-App Update Dialog: downloads, verifies and installs the APK inside HyperBH
                 if (showUpdateDialog && availableUpdate != null) {
                     com.hyperstream.downloadmanager.ui.screens.UpdateDialog(
                         update = availableUpdate!!,
@@ -563,5 +576,6 @@ fun HyperStreamAppContent(
                 }
             }
         }
+    }
     }
 }

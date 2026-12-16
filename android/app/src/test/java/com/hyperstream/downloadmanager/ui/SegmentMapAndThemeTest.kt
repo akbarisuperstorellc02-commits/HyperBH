@@ -3,7 +3,7 @@ package com.hyperstream.downloadmanager.ui
 import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.SegmentUi
 import com.hyperstream.downloadmanager.ui.components.SegmentMapCalculator
-import com.hyperstream.downloadmanager.ui.screens.HyperStreamCredits
+import com.hyperstream.downloadmanager.ui.screens.HyperBHCredits
 import com.hyperstream.downloadmanager.ui.theme.MdmThemeStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,11 +36,11 @@ class SegmentMapAndThemeTest {
 
     @Test
     fun exposesCreatorCreditsMetadata() {
-        assertEquals("Created by Ahnaf Hasan Susmith with Antigravity", HyperStreamCredits.HEADLINE)
-        assertEquals("Ahnaf Hasan Susmith", HyperStreamCredits.CREATOR_NAME)
-        assertEquals("Antigravity", HyperStreamCredits.BUILT_WITH)
-        assertEquals("susdj.96@gmail.com", HyperStreamCredits.CREATOR_EMAIL)
-        assertEquals("mailto:susdj.96@gmail.com", HyperStreamCredits.mailtoUri())
+        assertEquals("Created by Ahnaf Hasan Susmith with Antigravity", HyperBHCredits.HEADLINE)
+        assertEquals("Ahnaf Hasan Susmith", HyperBHCredits.CREATOR_NAME)
+        assertEquals("Antigravity", HyperBHCredits.BUILT_WITH)
+        assertEquals("susdj.96@gmail.com", HyperBHCredits.CREATOR_EMAIL)
+        assertEquals("mailto:susdj.96@gmail.com", HyperBHCredits.mailtoUri())
     }
 
     @Test

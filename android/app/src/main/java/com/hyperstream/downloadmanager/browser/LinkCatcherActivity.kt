@@ -10,8 +10,8 @@ import com.hyperstream.downloadmanager.ui.MainActivity
 object LinkCatcherDispatcher {
     fun dispatchSharedText(
         rawText: String?,
-        dataDir: String = "/storage/emulated/0/Download/HyperStream/.data",
-        downloadsDir: String = "/storage/emulated/0/Download/HyperStream",
+        dataDir: String = "/storage/emulated/0/Download/HyperBH/.data",
+        downloadsDir: String = "/storage/emulated/0/Download/HyperBH",
         initFn: (String, String) -> Boolean = MdmNative::safeInit,
         executeFn: (String) -> String = MdmNative::safeExecuteCommand
     ): ParsedLinkTarget? {
@@ -39,12 +39,12 @@ class LinkCatcherActivity : ComponentActivity() {
 
         val request = LinkParser.extractExternalDownloadRequest(intent)
         if (request == null) {
-            Toast.makeText(this, "HyperStream: no link found in shared text", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "HyperBH no link found in shared text", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        // Open HyperStream itself: browser file handoffs open Add Download pre-filled,
+        // Open HyperBH itself: browser file handoffs open Add Download pre-filled,
         // torrents are added directly, and social video links open the format picker.
         val open = Intent(this, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_SHARED_URL, request.url)

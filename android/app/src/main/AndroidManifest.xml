@@ -17,8 +17,8 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="HyperStream"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="HyperBH"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
@@ -48,7 +48,7 @@
         <activity
             android:name=".browser.LinkCatcherActivity"
             android:exported="true"
-            android:label="Download with HyperStream"
+            android:label="Download with HyperBH"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">

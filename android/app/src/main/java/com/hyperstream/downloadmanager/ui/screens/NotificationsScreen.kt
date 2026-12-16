@@ -175,12 +175,12 @@ fun NotificationsScreen(
                         )
                         Column {
                             Text(
-                                text = "Notification Center",
+                                text = localize("Notification Center"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
-                                text = "Live download progress cards & system shade sync",
+                                text = localize("Live download progress cards & system shade sync"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -209,12 +209,12 @@ fun NotificationsScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Show progress in Android Notification Bar",
+                                    text = localize("Show progress in Android Notification Bar"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 )
                                 Text(
-                                    text = "Allow system notifications to see live download progress in your phone's top bar.",
+                                    text = localize("Allow system notifications to see live download progress in your phone's top bar."),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -242,7 +242,7 @@ fun NotificationsScreen(
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Enable", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text(localize("Enable"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
                     }
@@ -266,7 +266,7 @@ fun NotificationsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(" Pause All (${activeDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(localize("Pause All") + " (${activeDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                         OutlinedButton(
                             onClick = {
@@ -279,7 +279,7 @@ fun NotificationsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(" Resume All (${pausedOrFailedDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(localize("Resume All") + " (${pausedOrFailedDownloads.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -365,12 +365,12 @@ fun NotificationsScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "No active or recent download notifications",
+                            text = localize("No active or recent download notifications"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Start any download to watch real-time 128-thread A2UI progress cards here and in your Android notification shade.",
+                            text = localize("Start any download to watch real-time 128-thread A2UI progress cards here and in your Android notification shade."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

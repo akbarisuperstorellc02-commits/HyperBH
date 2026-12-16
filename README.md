@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/djsusmith/hyperstream-android/main/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="128" height="128" alt="HyperStream Icon" />
+  <img src="https://raw.githubusercontent.com/djsusmith/hyperstream-android/main/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="128" height="128" alt="HyperBH Icon" />
 </p>
 
-<h1 align="center">HyperStream for Android</h1>
+<h1 align="center">HyperBH for Android</h1>
 
 <p align="center">
   <strong>128-Thread Native Rust Download Accelerator & BitTorrent Engine for Android</strong>
@@ -31,9 +31,9 @@
 
 ## 🚀 Overview
 
-**HyperStream** (`com.hyperstream.downloadmanager`) is the native Android port and mobile evolution of [Mister Download Manager (`anefzaoui/misterdownloadmanager`)](https://github.com/anefzaoui/misterdownloadmanager). It embeds the full, battle-tested upstream Rust multi-connection engine (`libmdm_android.so`) directly into a modern **Jetpack Compose Material 3** interface styled with an **Obsidian OLED Dark** flagship design language.
+**HyperBH** (`com.hyperstream.downloadmanager`) is the native Android port and mobile evolution of [Mister Download Manager (`anefzaoui/misterdownloadmanager`)](https://github.com/anefzaoui/misterdownloadmanager). It embeds the full, battle-tested upstream Rust multi-connection engine (`libmdm_android.so`) directly into a modern **Jetpack Compose Material 3** interface styled with an **Obsidian OLED Dark** flagship design language.
 
-Engineered specifically for 64-bit Android devices, HyperStream bypasses traditional JVM socket bottlenecks, unlocking **up to 128 parallel segmented connections** per file, full BitTorrent swarm streaming, automated link interception, YouTube 4K/8K media extraction, watermark-free TikTok downloads, and Real-Debrid cloud integration—**with 0 ads, 0 trackers, and 0 subscription paywalls**.
+Engineered specifically for 64-bit Android devices, HyperBH bypasses traditional JVM socket bottlenecks, unlocking **up to 128 parallel segmented connections** per file, full BitTorrent swarm streaming, automated link interception, YouTube 4K/8K media extraction, watermark-free TikTok downloads, and Real-Debrid cloud integration—**with 0 ads, 0 trackers, and 0 subscription paywalls**.
 
 ---
 
@@ -42,8 +42,8 @@ Engineered specifically for 64-bit Android devices, HyperStream bypasses traditi
 Get the official, production-signed release APK directly from GitHub:
 
 <p align="center">
-  <a href="https://github.com/djsusmith/hyperstream-android/releases/download/v0.6.3/HyperStream-v0.6.3-arm64.apk">
-    <img src="https://img.shields.io/badge/Download-HyperStream%20v0.6.3%20APK-6366F1?style=for-the-badge&logo=android&logoColor=white" height="42" alt="Download APK" />
+  <a href="https://github.com/djsusmith/hyperstream-android/releases/download/v0.6.3/HyperBH-v0.6.3-arm64.apk">
+    <img src="https://img.shields.io/badge/Download-HyperBH%20v0.6.3%20APK-6366F1?style=for-the-badge&logo=android&logoColor=white" height="42" alt="Download APK" />
   </a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/djsusmith/hyperstream-android">
     <img src="https://img.shields.io/badge/Obtainium-1--Tap%20Track%20%26%20Update-10B981?style=for-the-badge&logo=android&logoColor=white" height="42" alt="Add to Obtainium" />
@@ -61,7 +61,7 @@ Get the official, production-signed release APK directly from GitHub:
 
 > [!TIP]
 > **First-time Install Note (Google Play Protect):**
-> Because HyperStream is a community open-source release distributed directly via GitHub rather than the Google Play Store, Play Protect may prompt *"Play Protect hasn't seen this app before"*.
+> Because HyperBH is a community open-source release distributed directly via GitHub rather than the Google Play Store, Play Protect may prompt *"Play Protect hasn't seen this app before"*.
 > Simply tap **"More details"** ➔ **"Install anyway"** (or *"Install without scanning"*). The code is 100% open, transparent, and auditable right here on GitHub.
 
 ---
@@ -96,19 +96,19 @@ Get the official, production-signed release APK directly from GitHub:
 ### 🎨 5. Royal Speedometer UI, A2UI Engine & Obsidian OLED
 - **Royal Speedometer Hero Card (`A2uiSurfaceRenderer`):** Collapsible Royal Blue hero card with animated speedometer dial, 1-tap toggle to a 128-thread live connection map, bottom speed sparkline, `Pause all` / `Resume` pill, and `Active / Queued / Done` glassmorphic tiles.
 - **Auto-Clipboard & Live Server Probe (`NewDownloadSheet`):** Tapping **`+`** automatically detects a copied URL in your clipboard and probes the remote server (or social video extractor) for the real filename, file size, file type badge, and `Server supports resuming` status.
-- **Smart Link Refresh with Built-in Browser Catcher:** Renew expired CDN tokens by pasting a link or opening the embedded browser right inside the **Refresh Link** dialog—tap Download on the source page and HyperStream catches the new URL and resumes from your saved byte offset.
+- **Smart Link Refresh with Built-in Browser Catcher:** Renew expired CDN tokens by pasting a link or opening the embedded browser right inside the **Refresh Link** dialog—tap Download on the source page and HyperBH catches the new URL and resumes from your saved byte offset.
 - **One-Tap In-App Self-Updater (`ApkSelfUpdater`):** Downloads new releases inside the app with a live progress bar, verifies the GitHub SHA-256 digest and package signature, and launches the Android Package Installer.
 - **Royal Light & Obsidian Dark Themes:** Seamless Light and Dark mode support tailored for high-refresh displays.
 
 ### 🔋 6. Non-Stop Background Service & Shizuku Power
-- **Partial WakeLock & High-Perf Wi-Fi Lock:** `HyperStreamDownloadService` holds a foreground service with `PowerManager.PARTIAL_WAKE_LOCK` and `WifiManager.WIFI_MODE_FULL_HIGH_PERF`, ensuring multi-gigabyte transfers finish uninterrupted even when your phone's screen is locked.
+- **Partial WakeLock & High-Perf Wi-Fi Lock:** `HyperBHDownloadService` holds a foreground service with `PowerManager.PARTIAL_WAKE_LOCK` and `WifiManager.WIFI_MODE_FULL_HIGH_PERF`, ensuring multi-gigabyte transfers finish uninterrupted even when your phone's screen is locked.
 - **Optional Shizuku (`rish`) Integration:** Grants elevated `uid=2000` ADB privileges for 1-tap Android Doze battery whitelisting, silent background app updates (`pm install -r`), and direct `/Android/data` access without root.
 
 ---
 
 ## 📊 Comparison Matrix
 
-| Feature | HyperStream (v0.6.3) | 1DM+ / IDM Android | ADM (Advanced DM) | Stock Browsers |
+| Feature | HyperBH (v0.6.3) | 1DM+ / IDM Android | ADM (Advanced DM) | Stock Browsers |
 | :--- | :---: | :---: | :---: | :---: |
 | **Core Engine** | **Native Rust (ARM64)** | Java / C++ | Java | Chromium / WebKit |
 | **Max Connections** | **128 Threads (Dynamic)** | 32 Threads | 16 Threads | 1–4 Threads |
@@ -127,7 +127,7 @@ Get the official, production-signed release APK directly from GitHub:
 ```mermaid
 flowchart TD
     subgraph UI ["Native Android Frontend (Kotlin & Jetpack Compose)"]
-        A["HyperStreamApp (Obsidian Flagship)"] --> B["DownloadsScreen (128T Speed Banner)"]
+        A["HyperBHApp (Obsidian Flagship)"] --> B["DownloadsScreen (128T Speed Banner)"]
         A --> C["SmartFormatPickerSheet (YouTube 4K / TikTok No-WM)"]
         A --> D["ProgressInspectorSheet (128-Thread Segment Map)"]
         A --> E["FileOpener (FileProvider & Safe Delete Dialog)"]
@@ -135,7 +135,7 @@ flowchart TD
     end
 
     subgraph Service ["Background Execution & Locks"]
-        G["HyperStreamDownloadService"] --> H["PowerManager (PARTIAL_WAKE_LOCK)"]
+        G["HyperBHDownloadService"] --> H["PowerManager (PARTIAL_WAKE_LOCK)"]
         G --> I["WifiManager (WIFI_MODE_FULL_HIGH_PERF)"]
     end
 
@@ -160,7 +160,7 @@ flowchart TD
 
 ## 🛠️ Building from Source
 
-HyperStream can be built either on a Linux workstation or directly on-device in Android Termux / Antigravity userspace.
+HyperBH can be built either on a Linux workstation or directly on-device in Android Termux / Antigravity userspace.
 
 ### Prerequisites
 1. **Rust Toolchain:** `rustc 1.82+` with `aarch64-linux-android` target installed (`rustup target add aarch64-linux-android`).
@@ -202,7 +202,7 @@ android/app/build/outputs/apk/release/app-release.apk
 
 ## 🔄 Dual Release Channels & Upstream Sync
 
-HyperStream stays 100% faithful to [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) through automated CI synchronization:
+HyperBH stays 100% faithful to [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) through automated CI synchronization:
 
 - **Stable Channel (`stable`):** Tracks verified, tagged upstream releases (`v0.5.2`, `v0.6.0`, `v0.6.1`, `v0.6.2`, `v0.6.3`). Recommended for daily high-stability downloading.
 - **Nightly / Bug-Fix Channel (`nightly`):** Automated GitHub Actions (`.github/workflows/upstream-sync.yml`) monitors upstream commits every 6 hours and compiles fresh builds whenever bug fixes land.
@@ -222,7 +222,7 @@ You can switch between update channels at any time inside **Settings ➔ Update 
 - 🌗 **Crisp Royal Light & Obsidian Dark Themes** — seamless Light/Dark mode support
 
 ### v0.6.2 — 2026-11-18
-- ⬇️ **One-tap in-app updates** — HyperStream now downloads the update itself with a live progress bar, verifies the SHA-256 checksum and package, then launches the installer (tap **Open** afterwards to restart on the new version)
+- ⬇️ **One-tap in-app updates** — HyperBH now downloads the update itself with a live progress bar, verifies the SHA-256 checksum and package, then launches the installer (tap **Open** afterwards to restart on the new version)
 - 🏷️ **Correct version display** — Settings and the update checker now read the real installed version, so the update prompt disappears after updating
 - 📝 Cleaner release notes in the update dialog
 

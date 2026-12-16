@@ -183,7 +183,7 @@ fun SettingsAndUpdaterScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
                     Toast.makeText(
                         context,
-                        "Please grant 'All files access' so HyperStream can save downloads to $resolved",
+                        "Please grant 'All files access' so HyperBH can save downloads to $resolved",
                         Toast.LENGTH_LONG
                     ).show()
                     requestAllFilesAccess(context)
@@ -203,12 +203,52 @@ fun SettingsAndUpdaterScreen(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // HyperBH application language selector
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = when (s.localeCode) {
+                            "fa-AF" -> "زبان برنامه"
+                            "ps" -> "د پروګرام ژبه"
+                            "fa" -> "زبان برنامه"
+                            "ar" -> "لغة التطبيق"
+                            else -> "App Language"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = when (s.localeCode) {
+                            "fa-AF" -> "زبان مورد نظر را انتخاب کنید؛ تغییرات فوراً اعمال و ذخیره می‌شود."
+                            "ps" -> "خپله ژبه وټاکئ؛ بدلون سمدستي خوندي کېږي."
+                            "fa" -> "زبان مورد نظر را انتخاب کنید؛ تغییرات فوراً اعمال و ذخیره می‌شود."
+                            "ar" -> "اختر لغتك؛ سيتم تطبيق التغيير وحفظه فوراً."
+                            else -> "Choose your language. The selection is saved immediately."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val languages = listOf("fa-AF" to "دری", "ps" to "پښتو", "fa" to "فارسی", "en" to "English", "ar" to "العربية")
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        languages.forEach { (code, label) ->
+                            FilterChip(
+                                selected = s.localeCode == code,
+                                onClick = { onUpdateSettings { it.copy(localeCode = code) } },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. 128-Thread Engine & Speed Limiter
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Engine Concurrency (Unlocked 1..128 Threads)",
+                        text = localize("Engine Concurrency (Unlocked 1..128 Threads)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -231,19 +271,19 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Storage & Category Folders",
+                        text = localize("Storage & Category Folders"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Choose your default download directory and whether HyperStream automatically creates category subfolders (Video, Programs, Music, etc.).",
+                        text = localize("Choose your default download directory and whether HyperBH automatically creates category subfolders (Video, Programs, Music, etc.)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = customDirInput,
                         onValueChange = { customDirInput = it },
-                        label = { Text("Default Download Folder") },
+                        label = { Text(localize("Default Download Folder")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -255,7 +295,7 @@ fun SettingsAndUpdaterScreen(
                         Button(
                             onClick = { folderPickerLauncher.launch(null) }
                         ) {
-                            Text("Choose Folder")
+                            Text(localize("Choose Folder"))
                         }
                         OutlinedButton(
                             onClick = {
@@ -265,7 +305,7 @@ fun SettingsAndUpdaterScreen(
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
                                         Toast.makeText(
                                             context,
-                                            "Please grant 'All files access' so HyperStream can save downloads to $trimmed",
+                                            "Please grant 'All files access' so HyperBH can save downloads to $trimmed",
                                             Toast.LENGTH_LONG
                                         ).show()
                                         requestAllFilesAccess(context)
@@ -274,16 +314,16 @@ fun SettingsAndUpdaterScreen(
                             },
                             enabled = customDirInput.trim().trimEnd('/') != s.defaultDownloadDir
                         ) {
-                            Text("Save Path")
+                            Text(localize("Save Path"))
                         }
                         OutlinedButton(
                             onClick = {
-                                val def = "/storage/emulated/0/Download/HyperStream"
+                                val def = "/storage/emulated/0/Download/HyperBH"
                                 customDirInput = def
                                 onUpdateSettings { it.copy(defaultDownloadDir = def) }
                             }
                         ) {
-                            Text("Reset")
+                            Text(localize("Reset"))
                         }
                     }
                     Row(
@@ -293,7 +333,7 @@ fun SettingsAndUpdaterScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Use Category By Default",
+                                text = localize("Use Category By Default"),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -333,7 +373,7 @@ fun SettingsAndUpdaterScreen(
                                 )
                                 Text(
                                     text = if (allFilesAccessGranted) {
-                                        "HyperStream has full write access to save in any internal storage or SD card folder."
+                                        "HyperBH has full write access to save in any internal storage or SD card folder."
                                     } else {
                                         "Android requires 'All files access' permission to save files into custom folders (like ${s.defaultDownloadDir})."
                                     },
@@ -347,7 +387,7 @@ fun SettingsAndUpdaterScreen(
                                     onClick = { requestAllFilesAccess(context) },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
                                 ) {
-                                    Text("Grant Access", color = Color.Black)
+                                    Text(localize("Grant Access"), color = Color.Black)
                                 }
                             }
                         }
@@ -367,12 +407,12 @@ fun SettingsAndUpdaterScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Background Downloads & Battery Optimization",
+                                text = localize("Background Downloads & Battery Optimization"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Prevents Android (Xiaomi, Samsung, Oppo, Vivo) from pausing or killing 128-thread downloads when the screen is off.",
+                                text = localize("Prevents Android (Xiaomi, Samsung, Oppo, Vivo) from pausing or killing 128-thread downloads when the screen is off."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -397,7 +437,7 @@ fun SettingsAndUpdaterScreen(
                                 )
                                 Text(
                                     text = if (batteryUnrestricted) {
-                                        "HyperStream is exempted from Doze & background battery restrictions."
+                                        "HyperBH is exempted from Doze & background battery restrictions."
                                     } else {
                                         "Downloads may pause in the background. Tap Disable to allow unrestricted transfers."
                                     },
@@ -409,7 +449,7 @@ fun SettingsAndUpdaterScreen(
                                     onClick = { requestIgnoreBatteryOptimizations(context) },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
                                 ) {
-                                    Text("Disable", color = Color.Black, fontWeight = FontWeight.Bold)
+                                    Text(localize("Disable"), color = Color.Black, fontWeight = FontWeight.Bold)
                                 }
                             } else {
                                 OutlinedButton(
@@ -423,7 +463,7 @@ fun SettingsAndUpdaterScreen(
                                         }
                                     }
                                 ) {
-                                    Text("Manage")
+                                    Text(localize("Manage"))
                                 }
                             }
                         }
@@ -437,7 +477,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "App Updates & Upstream Sync",
+                        text = localize("App Updates & Upstream Sync"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -452,7 +492,7 @@ fun SettingsAndUpdaterScreen(
                                 onUpdateSettings { it.copy(updateChannel = "stable") }
                                 updateResult = UpdateCheckResult.Idle
                             },
-                            label = { Text("Stable Channel") }
+                            label = { Text(localize("Stable Channel")) }
                         )
                         FilterChip(
                             selected = s.updateChannel == "nightly",
@@ -460,7 +500,7 @@ fun SettingsAndUpdaterScreen(
                                 onUpdateSettings { it.copy(updateChannel = "nightly") }
                                 updateResult = UpdateCheckResult.Idle
                             },
-                            label = { Text("Nightly / Bug-Fix") }
+                            label = { Text(localize("Nightly / Bug-Fix")) }
                         )
                     }
 
@@ -493,9 +533,9 @@ fun SettingsAndUpdaterScreen(
                                     strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
-                                Text(" Checking...", modifier = Modifier.padding(start = 8.dp))
+                                Text(localize(" Checking..."), modifier = Modifier.padding(start = 8.dp))
                             } else {
-                                Text("Check for Updates")
+                                Text(localize("Check for Updates"))
                             }
                         }
                     }
@@ -504,7 +544,7 @@ fun SettingsAndUpdaterScreen(
                     when (val res = updateResult) {
                         is UpdateCheckResult.Checking -> {
                             Text(
-                                text = "Connecting to GitHub Releases API...",
+                                text = localize("Connecting to GitHub Releases API..."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -555,13 +595,13 @@ fun SettingsAndUpdaterScreen(
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(onClick = { showUpdateDialog = true }) {
-                                            Text("Update now")
+                                            Text(localize("Update now"))
                                         }
                                         if (s.shizukuEnabled) {
                                             OutlinedButton(onClick = {
                                                 shizukuStatusMessage = onSilentSelfUpdate()
                                             }) {
-                                                Text("Silent Install via Shizuku")
+                                                Text(localize("Silent Install via Shizuku"))
                                             }
                                         }
                                     }
@@ -594,12 +634,12 @@ fun SettingsAndUpdaterScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Shizuku Enhanced Mode (Optional • uid=2000)",
+                                text = localize("Shizuku Enhanced Mode (Optional • uid=2000)"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "1-tap Doze exemption, silent APK install (`pm install -r`), `/Android/data` access, and native helper execution.",
+                                text = localize("1-tap Doze exemption, silent APK install (`pm install -r`), `/Android/data` access, and native helper execution."),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -613,13 +653,13 @@ fun SettingsAndUpdaterScreen(
                             onClick = { shizukuStatusMessage = onWhitelistDoze() },
                             enabled = s.shizukuEnabled
                         ) {
-                            Text("Whitelist Doze")
+                            Text(localize("Whitelist Doze"))
                         }
                         Button(
                             onClick = { shizukuStatusMessage = onSilentSelfUpdate() },
                             enabled = s.shizukuEnabled
                         ) {
-                            Text("Silent Self-Update")
+                            Text(localize("Silent Self-Update"))
                         }
                     }
                     shizukuStatusMessage?.let { msg ->
@@ -638,7 +678,7 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Themes, 86 Languages (RTL Ready), Debrid & Network Security",
+                        text = localize("Themes, Network & Security"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -652,7 +692,7 @@ fun SettingsAndUpdaterScreen(
                         }
                     }
                     Text(
-                        text = "Active Locale: ${s.localeCode.uppercase()} (86 upstream TSV catalogs bundled, including RTL Arabic/Hebrew/Persian/Urdu) • DNS: ${s.dnsMode} (${s.customDnsServer}) • Remote Control HTTPS Port: ${s.remoteControlPort}",
+                        text = "App language: ${s.localeCode.uppercase()} • DNS: ${s.dnsMode} (${s.customDnsServer}) • Remote Control HTTPS Port: ${s.remoteControlPort}",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -664,15 +704,15 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Browser External Download Manager",
+                        text = localize("Browser External Download Manager"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "HyperStream supports browser handoff with filename, User-Agent, Referer, and Cookie headers:\n" +
-                            "• Vivaldi: Settings → Web Pages → Downloads → External Download Manager → HyperStream\n" +
-                            "• Quetta / Firefox / Opera: Enable External Downloader in browser download settings and choose HyperStream\n" +
-                            "• Any browser: Tap Share → Download with HyperStream or copy a download URL to auto-probe on '+'",
+                        text = localize("HyperBH supports browser handoff with filename, User-Agent, Referer, and Cookie headers:") + "\n" +
+                            "• Vivaldi: Settings → Web Pages → Downloads → External Download Manager → HyperBH\n" +
+                            "• Quetta / Firefox / Opera: Enable External Downloader in browser download settings and choose HyperBH\n" +
+                            "• Any browser: Tap Share → Download with HyperBH or copy a download URL to auto-probe on '+'",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(
@@ -697,7 +737,41 @@ fun SettingsAndUpdaterScreen(
                             }
                         }
                     ) {
-                        Text("Open Android Default Apps Settings")
+                        Text(localize("Open Android Default Apps Settings"))
+                    }
+                }
+            }
+        }
+
+        // HyperBH Support Contact
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = localize("HyperBH Support"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "+93795491191",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/93795491191"))
+                                )
+                            }.onFailure {
+                                Toast.makeText(context, "Unable to open WhatsApp", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
+                        Text(localize("Contact HyperBH Support on WhatsApp"))
                     }
                 }
             }
@@ -707,16 +781,16 @@ fun SettingsAndUpdaterScreen(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = HyperStreamCredits.HEADLINE,
+                        text = HyperBHCredits.HEADLINE,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Contact: ${HyperStreamCredits.CREATOR_EMAIL}",
+                        text = "Contact: ${HyperBHCredits.CREATOR_EMAIL}",
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(onClick = onOpenCredits) {
-                        Text("Open Full Credits Page")
+                        Text(localize("Open Full Credits Page"))
                     }
                 }
             }
