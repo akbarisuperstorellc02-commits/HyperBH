@@ -133,22 +133,29 @@ object YtDlpRuntimeUpdater {
     }
 
     fun activateInstalled(context: Context) {
-        val version = currentVersion(context)
+        var version = currentVersion(context)
         val directory = File(context.filesDir, "ytdlp-runtime/versions/" + version)
-        if (directory.isDirectory && File(directory, "yt_dlp").isDirectory) activatePythonPath(directory)
+        if (directory.isDirectory && File(directory, "yt_dlp").isDirectory) {
+            activatePythonPath(directory)
+        } else if (version != YtDlpEngineManager.BUNDLED_YTDLP_VERSION) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(ACTIVE_VERSION).commit()
+            activateBundledPython()
+            version = YtDlpEngineManager.BUNDLED_YTDLP_VERSION
+        }
         mutableState.value = mutableState.value.copy(currentVersion = version)
     }
 
     private fun activateBundledOrPrevious(context: Context, version: String) {
         val directory = File(context.filesDir, "ytdlp-runtime/versions/" + version)
         if (directory.isDirectory) activatePythonPath(directory)
-        else context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(ACTIVE_VERSION).commit()
+        else {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(ACTIVE_VERSION).commit()
+            activateBundledPython()
+        }
     }
 
-    private fun activatePythonPath(directory: File) {
-        val python = Python.getInstance()
-        python.getModule("sys").get("path").callAttr("insert", 0, directory.absolutePath)
-        python.getModule("builtins").callAttr(
+    private fun clearRuntimeModules() {
+        Python.getInstance().getModule("builtins").callAttr(
             "exec",
             "import sys\n" +
                 "for _name in list(sys.modules):\n" +
@@ -156,6 +163,30 @@ object YtDlpRuntimeUpdater {
                 "        sys.modules.pop(_name, None)\n"
         )
     }
+
+    private fun activateBundledPython() {
+        val python = Python.getInstance()
+        python.getModule("builtins").callAttr(
+            "exec",
+            "import sys\n" +
+                "sys.path[:] = [p for p in sys.path if '/ytdlp-runtime/versions/' not in p]\n"
+        )
+        clearRuntimeModules()
+    }
+
+    private fun activatePythonPath(directory: File) {
+        val python = Python.getInstance()
+        python.getModule("builtins").callAttr(
+            "exec",
+            "import sys\n" +
+                "sys.path[:] = [p for p in sys.path if '/ytdlp-runtime/versions/' not in p]\n"
+        )
+        python.getModule("sys").get("path").callAttr("insert", 0, directory.absolutePath)
+        clearRuntimeModules()
+    }
+
+    fun isUpdateAvailable(latest: String?, current: String): Boolean =
+        latest != null && compareVersions(latest, current) > 0
 
     private fun loadedYtDlpVersion(): String =
         Python.getInstance().getModule("yt_dlp").get("__version__").toJava(String::class.java)
