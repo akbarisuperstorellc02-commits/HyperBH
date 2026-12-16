@@ -488,10 +488,17 @@ fun NewDownloadSheet(
             // Connections segmented selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = localize("Connections"),
+                    text = localize(if (selectedEngine == "ytdlp") "Parallel fragments (yt-dlp)" else "Connections"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
+                if (selectedEngine == "ytdlp") {
+                    Text(
+                        text = localize("Applies to supported HLS/DASH streams; direct HTTP files may use a different transfer method."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
