@@ -88,7 +88,9 @@ fun NewDownloadSheet(
     onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String) -> Unit)? = null,
     onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit)? = null,
     onOpenFormatPicker: ((url: String) -> Unit)? = null,
-    onStartYtDlpDownload: ((url: String, category: String) -> Unit)? = null
+    onStartYtDlpDownload: ((url: String, category: String) -> Unit)? = null,
+    initialEngine: String = "native",
+    onEngineSelected: ((String) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
@@ -97,7 +99,7 @@ fun NewDownloadSheet(
     var autoFilledFromClipboard by remember { mutableStateOf(initialRequest != null) }
     var checksumInput by remember { mutableStateOf("") }
     var showChecksum by remember { mutableStateOf(false) }
-    var selectedEngine by remember { mutableStateOf("native") }
+    var selectedEngine by remember { mutableStateOf(initialEngine) }
     val connectionChoices = listOf(16, 32, 64, 128)
     var selectedConnections by remember {
         mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 128)
@@ -271,12 +273,12 @@ fun NewDownloadSheet(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = selectedEngine == "native",
-                            onClick = { selectedEngine = "native" },
+                            onClick = { selectedEngine = "native"; onEngineSelected?.invoke("native") },
                             label = { Text(localize("HyperBH engine")) }
                         )
                         FilterChip(
                             selected = selectedEngine == "ytdlp",
-                            onClick = { selectedEngine = "ytdlp" },
+                            onClick = { selectedEngine = "ytdlp"; onEngineSelected?.invoke("ytdlp") },
                             label = { Text("yt-dlp") }
                         )
                     }
