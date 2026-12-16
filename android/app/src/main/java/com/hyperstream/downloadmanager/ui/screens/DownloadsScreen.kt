@@ -559,7 +559,7 @@ private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "${item.progress.toInt()}% • ETA ${item.etaSeconds ?: 0}s",
+                    "${item.progress.toInt()}% • ${"%.2f".format(item.speedBytesPerSecond / 1_048_576.0)} MB/s • ETA ${item.etaSeconds ?: 0}s",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
