@@ -44,8 +44,10 @@ def list_formats_json(url):
     return json.dumps(_format_rows(info), ensure_ascii=False)
 
 
-def download(url, output_template, format_id, callback, concurrent_fragments=8):
+def download(url, output_template, format_id, callback, control, concurrent_fragments=8):
     def progress_hook(data):
+        if control is not None and not control.checkpoint():
+            raise yt_dlp.utils.DownloadError("Download cancelled by user")
         if data.get("status") != "downloading":
             return
         try:
@@ -70,5 +72,7 @@ def download(url, output_template, format_id, callback, concurrent_fragments=8):
         "concurrent_fragment_downloads": max(1, int(concurrent_fragments)),
         "progress_hooks": [progress_hook],
     }
+    if control is not None and not control.checkpoint():
+        return 1
     with yt_dlp.YoutubeDL(options) as ydl:
         return ydl.download([url])
