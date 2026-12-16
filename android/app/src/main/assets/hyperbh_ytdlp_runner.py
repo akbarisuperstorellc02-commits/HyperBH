@@ -57,8 +57,15 @@ def download(url, output_template, format_id, callback, control, concurrent_frag
         eta = int(data.get("eta") or 0)
         speed = data.get("speed")
         speed_line = ("at %.2fB/s" % speed) if isinstance(speed, (int, float)) and speed >= 0 else ""
+        fragment_index = int(data.get("fragment_index") or 0)
+        fragment_count = int(data.get("fragment_count") or 0)
+        output_path = str(data.get("filename") or data.get("tmpfilename") or "")
         try:
             callback.onProgressUpdate(percent, eta, speed_line)
+        except Exception:
+            pass
+        try:
+            control.reportMetrics(int(speed or 0), fragment_index, fragment_count, output_path)
         except Exception:
             pass
 
@@ -68,8 +75,8 @@ def download(url, output_template, format_id, callback, control, concurrent_frag
         "noplaylist": True,
         "quiet": True,
         "no_warnings": False,
-        # yt-dlp applies this to supported HLS/DASH fragment downloads only.
-        "concurrent_fragment_downloads": max(1, int(concurrent_fragments)),
+        # HLS/DASH fragments only; ordinary HTTP files may not use this setting.
+        "concurrent_fragment_downloads": max(1, min(128, int(concurrent_fragments))),
         "progress_hooks": [progress_hook],
     }
     if control is not None and not control.checkpoint():
