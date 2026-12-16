@@ -53,7 +53,7 @@ object YtDlpEngineManager {
     private val mutableDownloads = MutableStateFlow<List<YtDlpDownloadUi>>(emptyList())
     val downloads = mutableDownloads.asStateFlow()
 
-    fun hasActiveDownloads(): Boolean = mutableDownloads.value.any { it.status !in setOf("Completed", "Failed") }
+    fun hasActiveDownloads(): Boolean = mutableDownloads.value.any { it.status !in setOf("Completed", "Failed", "Cancelled") }
 
     fun enqueue(
         context: Context,
