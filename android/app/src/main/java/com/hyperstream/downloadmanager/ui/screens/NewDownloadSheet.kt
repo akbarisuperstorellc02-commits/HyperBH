@@ -93,7 +93,7 @@ fun NewDownloadSheet(
     onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String) -> Unit)? = null,
     onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit)? = null,
     onOpenFormatPicker: ((url: String) -> Unit)? = null,
-    onStartYtDlpDownload: ((url: String, category: String, formatId: String) -> Unit)? = null,
+    onStartYtDlpDownload: ((url: String, category: String, formatId: String, fragmentConcurrency: Int) -> Unit)? = null,
     initialEngine: String = "native",
     onEngineSelected: ((String) -> Unit)? = null
 ) {
@@ -602,7 +602,7 @@ fun NewDownloadSheet(
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
                             if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
-                                onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat)
+                                onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat, selectedConnections.coerceIn(1, 128))
                             } else if (onStartDownloadWithHeaders != null) {
                                 onStartDownloadWithHeaders(
                                     finalUrl,
