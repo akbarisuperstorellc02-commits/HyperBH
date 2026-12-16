@@ -616,7 +616,7 @@ private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi, onDelete: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "${item.progress.toInt()}%${if (item.speedBytesPerSecond > 0L) " • ${"%.2f".format(item.speedBytesPerSecond / 1_048_576.0)} MB/s" else " • Speed calculating"} • ETA ${item.etaSeconds ?: 0}s • Fragment limit ${item.fragmentConcurrency}",
+                    "${item.progress.toInt()}%${if (item.speedBytesPerSecond > 0L) " • ${"%.2f".format(item.speedBytesPerSecond / 1_048_576.0)} MB/s" else " • Speed calculating"} • ETA ${item.etaSeconds ?: 0}s" + (if (item.totalFragments > 0) " • Fragment ${item.currentFragmentIndex}/${item.totalFragments}" else " • Fragment cap ${item.fragmentConcurrency}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
