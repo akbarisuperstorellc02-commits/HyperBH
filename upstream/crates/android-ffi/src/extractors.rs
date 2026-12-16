@@ -108,6 +108,8 @@ pub fn detect_platform(url: &str) -> &'static str {
         || lower.contains("dailymotion.com")
         || lower.contains("twitch.tv")
         || lower.contains("reddit.com")
+        || lower.contains("beeg.com")
+        || lower.contains("xvideos.com")
     {
         "SocialVideo"
     } else {
