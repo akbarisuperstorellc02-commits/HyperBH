@@ -36,8 +36,8 @@ class SegmentMapAndThemeTest {
 
     @Test
     fun exposesCreatorCreditsMetadata() {
-        assertEquals("Created by Ahnaf Hasan Susmith with Antigravity", HyperBHCredits.HEADLINE)
-        assertEquals("Ahnaf Hasan Susmith", HyperBHCredits.CREATOR_NAME)
+        assertEquals("Created by Muhammad Bh with Antigravity", HyperBHCredits.HEADLINE)
+        assertEquals("Muhammad Bh", HyperBHCredits.CREATOR_NAME)
         assertEquals("Antigravity", HyperBHCredits.BUILT_WITH)
         assertEquals("Muhammadbh904@gmail.com", HyperBHCredits.CREATOR_EMAIL)
         assertEquals("mailto:Muhammadbh904@gmail.com", HyperBHCredits.mailtoUri())
