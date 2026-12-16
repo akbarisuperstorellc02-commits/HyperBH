@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,6 +47,7 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
     var releaseUrl by remember { mutableStateOf(YTDLP_RELEASES_PAGE) }
     var checking by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val updateAvailable = latestVersion?.removePrefix("v")?.let { it != YtDlpEngineManager.BUNDLED_YTDLP_VERSION } == true
 
     suspend fun checkRelease() {
         checking = true
@@ -105,11 +107,13 @@ fun YtDlpReleaseCard(modifier: Modifier = Modifier) {
                     Text("در حال بررسی نسخه رسمی…")
                 }
             } else if (latestVersion != null) {
+                Text("نسخه همراه برنامه: ${YtDlpEngineManager.BUNDLED_YTDLP_VERSION}", style = MaterialTheme.typography.bodyMedium)
                 Text("آخرین نسخه رسمی: $latestVersion", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "نسخه رسمی تازه منتشر شده است؛ نسخه داخلی موتور با بروزرسانی HyperBH به‌روز می‌شود.",
+                    if (updateAvailable) "نسخه جدید شناسایی شد؛ برای دریافت نسخه جدید موتور، بروزرسانی HyperBH لازم است."
+                    else "موتور همراه برنامه با آخرین نسخه رسمی شناسایی‌شده مطابقت دارد.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = if (updateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             errorMessage?.let {
