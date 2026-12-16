@@ -78,11 +78,6 @@ import com.hyperstream.downloadmanager.ui.screens.QueuesAndSchedulerScreen
 import com.hyperstream.downloadmanager.ui.screens.SettingsAndUpdaterScreen
 import com.hyperstream.downloadmanager.ui.screens.TorrentsAndRssScreen
 import com.hyperstream.downloadmanager.ui.theme.HyperBHTheme
-import com.hyperstream.downloadmanager.updater.UpdateChannel
-import com.hyperstream.downloadmanager.updater.UpdateChannelManager
-import com.hyperstream.downloadmanager.updater.UpdateCheckResult
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun HyperBHApp(
@@ -171,34 +166,12 @@ fun HyperBHAppContent(
     var showSearchBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
-    val context = LocalContext.current
-    var availableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
     val pendingOpenNotif by repository.pendingOpenNotificationsTab.collectAsState()
 
     LaunchedEffect(pendingOpenNotif) {
         if (pendingOpenNotif) {
             selectedTab = 2
             repository.setPendingOpenNotificationsTab(false)
-        }
-    }
-
-    // Automatic update check on app startup (GitHub Releases API)
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val channel = if (state.settings.updateChannel.contains("Nightly", ignoreCase = true)) {
-                UpdateChannel.NIGHTLY_BUGFIX
-            } else {
-                UpdateChannel.STABLE
-            }
-            val result = UpdateChannelManager.checkForUpdates(
-                currentVersion = com.hyperstream.downloadmanager.BuildConfig.VERSION_NAME,
-                channel = channel
-            )
-            if (result is UpdateCheckResult.UpdateAvailable) {
-                availableUpdate = result
-                showUpdateDialog = true
-            }
         }
     }
 
@@ -233,24 +206,6 @@ fun HyperBHAppContent(
                         }
                     },
                     actions = {
-                        availableUpdate?.let { upd ->
-                            Button(
-                                onClick = { showUpdateDialog = true },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.padding(end = 6.dp)
-                            ) {
-                                Text(
-                                    text = "v${upd.version}",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
                         // PDM-style 3 rounded-square action buttons (+, Search, Grabber)
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -567,13 +522,6 @@ fun HyperBHAppContent(
                     )
                 }
 
-                // In-App Update Dialog: downloads, verifies and installs the APK inside HyperBH
-                if (showUpdateDialog && availableUpdate != null) {
-                    com.hyperstream.downloadmanager.ui.screens.UpdateDialog(
-                        update = availableUpdate!!,
-                        onDismiss = { showUpdateDialog = false }
-                    )
-                }
             }
         }
     }
