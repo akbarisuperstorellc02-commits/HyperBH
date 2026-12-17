@@ -236,10 +236,19 @@ object YtDlpEngineManager {
         val root = File(context.filesDir, "hyperbh-ytdlp-runtime")
         if (!root.exists() && !root.mkdirs()) throw IOException("Cannot create yt-dlp runtime directory")
         val module = File(root, "hyperbh_ytdlp_runner.py")
-        if (!module.exists()) {
-            context.assets.open("hyperbh_ytdlp_runner.py").use { input ->
-                module.outputStream().use { output -> input.copyTo(output) }
-            }
+        // Refresh the bundled bridge on app upgrades so resume-related yt-dlp
+        // options are not stuck behind an older app-private copy.
+        val staged = File(root, "hyperbh_ytdlp_runner.py.new")
+        context.assets.open("hyperbh_ytdlp_runner.py").use { input ->
+            staged.outputStream().use { output -> input.copyTo(output) }
+        }
+        if (module.exists() && !module.delete()) {
+            staged.delete()
+            throw IOException("Cannot replace the installed yt-dlp bridge")
+        }
+        if (!staged.renameTo(module)) {
+            staged.delete()
+            throw IOException("Cannot install the updated yt-dlp bridge")
         }
         val sysPath = Python.getInstance().getModule("sys").get("path")
             ?: throw IllegalStateException("Python sys.path is unavailable")
