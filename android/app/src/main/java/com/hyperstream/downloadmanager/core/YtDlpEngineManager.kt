@@ -290,12 +290,10 @@ class BeegIE(InfoExtractor):
             "Origin": "https://beeg.com",
             "Referer": "https://beeg.com/",
         }
-        # Beeg rejects some non-browser-looking requests with HTTP 400.
-        # Send browser headers on the page request as well as the playback API.
-        webpage = self._download_webpage(url, video_id, headers=headers)
-
-        # Beeg moved playback manifests to this endpoint. Do not call the
-        # obsolete /facts/file endpoint, which is the source of HTTP 400.
+        # Do not fetch the public HTML page first: Beeg currently returns
+        # HTTP 400 for some Android/yt-dlp page requests. The playback API
+        # provides the stream manifest directly, so avoid the failing request.
+        # Also do not call the obsolete /facts/file endpoint.
         play_path = self._download_webpage(
             f"https://store.externulls.com/video/play_url/{video_id}",
             video_id, "Downloading Beeg playback URL", headers=headers)
@@ -310,13 +308,12 @@ class BeegIE(InfoExtractor):
         if not formats:
             self.raise_no_formats("Beeg did not provide playable HLS formats", expected=True)
 
-        title = self._og_search_title(webpage, default=f"Beeg {video_id}")
         return {
             "id": video_id,
-            "title": title,
+            "title": f"Beeg {video_id}",
             "display_id": video_id,
             "formats": formats,
-            "age_limit": self._rta_search(webpage),
+            "age_limit": 18,
         }
 """
         File(extractorDir, "beeg.py").writeText(plugin, Charsets.UTF_8)
