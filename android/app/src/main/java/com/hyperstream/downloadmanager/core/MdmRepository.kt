@@ -278,17 +278,11 @@ class MdmRepository(
         const val DEFAULT_DOWNLOADS_DIR = "/storage/emulated/0/Download/HyperBH"
 
         /**
-         * Migrate legacy HyperStream folder names without changing unrelated custom paths.
-         * This is applied both to settings loaded from the native engine and to every update.
+         * HyperBH owns one stable public download root. Force migrated and edited
+         * settings back to it so legacy paths such as Download/ADM/12 cannot leak
+         * into either the native engine or the separate yt-dlp queue.
          */
-        internal fun normalizeDownloadDirectory(path: String): String {
-            val candidate = path.trim().ifBlank { DEFAULT_DOWNLOADS_DIR }
-            return candidate
-                .replace("/HyperStream/", "/HyperBH/", ignoreCase = true)
-                .replace("/HyperStream", "/HyperBH", ignoreCase = true)
-                .replace("\\HyperStream\\", "\\HyperBH\\", ignoreCase = true)
-                .replace("\\HyperStream", "\\HyperBH", ignoreCase = true)
-        }
+        internal fun normalizeDownloadDirectory(path: String): String = DEFAULT_DOWNLOADS_DIR
 
         @Volatile private var instance: MdmRepository? = null
 
