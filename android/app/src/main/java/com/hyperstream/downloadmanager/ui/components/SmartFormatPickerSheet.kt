@@ -569,11 +569,11 @@ fun SmartFormatPickerSheet(
                 }
             }
         }
-        duplicateDownload?.let { duplicate ->
+        if (duplicateDownloadName != null) {
             AlertDialog(
-                onDismissRequest = { duplicateDownload = null },
+                onDismissRequest = { duplicateDownload = null; duplicateDownloadName = null },
                 title = { Text("Duplicate download detected") },
-                text = { Text("This link is already in your download list as: " + (duplicateDownloadName ?: duplicate.name) + ". Choose what to do next.") },
+                text = { Text("This link is already in your download list as: " + duplicateDownloadName + ". Choose what to do next.") },
                 confirmButton = { TextButton(onClick = {
                     val target = selectedStream
                     if (target != null) onDownloadSelected(target.url, target.fileName, target.category, selectedConnections, selectedDestination)
