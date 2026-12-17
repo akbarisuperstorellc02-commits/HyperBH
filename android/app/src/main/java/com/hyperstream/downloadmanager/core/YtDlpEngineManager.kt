@@ -75,16 +75,18 @@ object YtDlpEngineManager {
     ): Long {
         val id = ids.incrementAndGet()
         val safeCategory = category.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().ifBlank { "Video" }
-        // yt-dlp always writes inside the public HyperBH folder. Older migrated
-        // settings may still point to an unrelated path such as Download/ADM/12.
-        val hyperBhRoot = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            "HyperBH"
-        )
+        // The caller supplies either the default HyperBH root or a user-selected
+        // custom directory. A custom directory is used directly (no category child).
+        val selectedRoot = File(baseDirectory.ifBlank {
+            File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "HyperBH"
+            ).absolutePath
+        })
         val outputDirectory = if (useCategoryFolders) {
-            File(hyperBhRoot, safeCategory).absolutePath
+            File(selectedRoot, safeCategory).absolutePath
         } else {
-            hyperBhRoot.absolutePath
+            selectedRoot.absolutePath
         }
         val effectiveFragmentConcurrency = fragmentConcurrency.coerceIn(1, 128)
         mutableDownloads.update {
