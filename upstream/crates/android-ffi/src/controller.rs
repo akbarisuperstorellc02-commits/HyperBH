@@ -1525,15 +1525,12 @@ fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: boo
         if part_ok && st_ok && saved_state.is_some() && !yt_client_mismatch {
             return (save_path.to_string(), true);
         }
-        let _ = std::fs::remove_file(&st_file);
-        let _ = std::fs::remove_file(&part_file);
+        // Never destroy a partial download just because its resume metadata is stale,
+        // unreadable, or belongs to a different media client. Keep the old sidecars on disk;
+        // the numbered fallback below gives a fresh attempt a separate destination.
     } else {
-        if st_file.exists() && !is_writable_file(&st_file) {
-            let _ = std::fs::remove_file(&st_file);
-        }
-        if part_file.exists() && !is_writable_file(&part_file) {
-            let _ = std::fs::remove_file(&part_file);
-        }
+        // A lone sidecar is not enough to resume safely. Preserve it rather than deleting
+        // potentially useful bytes; the numbered fallback avoids overwriting that attempt.
     }
 
     if !st_file.exists() && !part_file.exists() && (!dest.exists() || is_writable_file(&dest)) {
