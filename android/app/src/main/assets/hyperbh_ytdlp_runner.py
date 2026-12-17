@@ -138,6 +138,10 @@ def download(url, output_template, format_id, callback, control, concurrent_frag
         "outtmpl": output_template,
         "format": format_id or "best",
         "noplaylist": True,
+        # Keep yt-dlp .part files and continue them after interruption or app restart.
+        "continuedl": True,
+        "nopart": False,
+        "overwrites": False,
         "quiet": True,
         "no_warnings": False,
         # HLS/DASH fragments only; ordinary HTTP files may not use this setting.
