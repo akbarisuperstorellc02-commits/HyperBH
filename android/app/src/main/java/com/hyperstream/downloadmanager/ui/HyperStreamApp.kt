@@ -541,9 +541,9 @@ fun HyperBHAppContent(
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = url,
-                                baseDirectory = state.settings.defaultDownloadDir,
+                                baseDirectory = destinationDir ?: state.settings.defaultDownloadDir,
                                 category = cat,
-                                useCategoryFolders = state.settings.useCategoryFolders,
+                                useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
                                 formatId = formatId,
                                 fragmentConcurrency = fragmentConcurrency
                             )
