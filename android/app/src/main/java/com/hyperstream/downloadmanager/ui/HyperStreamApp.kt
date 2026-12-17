@@ -431,7 +431,7 @@ fun HyperBHAppContent(
                             activePickerUrl = url
                         },
                         onQueueUrls = { urls ->
-                            urls.forEach { u -> onAddDownload(u, null, 128, "Video") }
+                            urls.forEach { u -> onAddDownload(u, null, 128, "Video", null) }
                             selectedTab = 0
                         }
                     )
