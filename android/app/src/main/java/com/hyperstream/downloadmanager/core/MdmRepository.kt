@@ -289,10 +289,15 @@ class MdmRepository(
             val candidate = path.trim().trimEnd('/')
             if (candidate.isBlank()) return DEFAULT_DOWNLOADS_DIR
             val normalized = candidate.replace('\\', '/')
-            val legacy = normalized.endsWith("/Download/HyperStream", ignoreCase = true) ||
-                normalized.contains("/Download/ADM/12", ignoreCase = true) ||
-                normalized == "/storage/emulated/0/Download/ADM/12"
-            return if (legacy) DEFAULT_DOWNLOADS_DIR else candidate
+            val legacyRoots = listOf(
+                "/storage/emulated/0/Download/HyperStream",
+                "/storage/emulated/0/Download/ADM/12"
+            )
+            val isLegacyPath = legacyRoots.any { root ->
+                normalized.equals(root, ignoreCase = true) ||
+                    normalized.startsWith(root + "/", ignoreCase = true)
+            }
+            return if (isLegacyPath) DEFAULT_DOWNLOADS_DIR else normalized
         }
 
         @Volatile private var instance: MdmRepository? = null
