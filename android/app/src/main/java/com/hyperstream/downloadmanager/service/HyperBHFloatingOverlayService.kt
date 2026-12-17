@@ -69,6 +69,8 @@ class HyperBHFloatingOverlayService : Service() {
         }
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
     private fun ensureForegroundNotification() {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -238,7 +240,8 @@ class HyperBHFloatingOverlayService : Service() {
         private const val OVERLAY_NOTIFICATION_ID = 7102
         fun start(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || android.provider.Settings.canDrawOverlays(context)) {
-                context.startService(Intent(context, HyperBHFloatingOverlayService::class.java))
+                val serviceIntent = Intent(context, HyperBHFloatingOverlayService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(serviceIntent) else context.startService(serviceIntent)
             }
         }
         fun stop(context: Context) {
