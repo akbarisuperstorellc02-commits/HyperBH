@@ -5,9 +5,9 @@ import org.junit.Test
 
 class DownloadDirectoryMigrationTest {
     @Test
-    fun migratesLegacyHyperStreamFolderAndKeepsSubfolders() {
+    fun forcesLegacyHyperStreamFolderIntoHyperBhRoot() {
         assertEquals(
-            "/storage/emulated/0/Download/HyperBH/Video",
+            MdmRepository.DEFAULT_DOWNLOADS_DIR,
             MdmRepository.normalizeDownloadDirectory(
                 "/storage/emulated/0/Download/HyperStream/Video"
             )
@@ -15,19 +15,19 @@ class DownloadDirectoryMigrationTest {
     }
 
     @Test
-    fun migratesLegacyFolderNameCaseInsensitively() {
+    fun forcesLegacyAdmFolderIntoHyperBhRoot() {
         assertEquals(
-            "/storage/emulated/0/Download/HyperBH",
+            MdmRepository.DEFAULT_DOWNLOADS_DIR,
             MdmRepository.normalizeDownloadDirectory(
-                "/storage/emulated/0/Download/hyperstream"
+                "/storage/emulated/0/Download/ADM/12"
             )
         )
     }
 
     @Test
-    fun keepsUnrelatedCustomDownloadFolders() {
+    fun forcesUnrelatedCustomFoldersIntoHyperBhRoot() {
         assertEquals(
-            "/storage/emulated/0/Movies/Personal",
+            MdmRepository.DEFAULT_DOWNLOADS_DIR,
             MdmRepository.normalizeDownloadDirectory(
                 "/storage/emulated/0/Movies/Personal"
             )
