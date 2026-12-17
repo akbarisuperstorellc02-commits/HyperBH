@@ -408,7 +408,7 @@ fun HyperBHAppContent(
                         selectedCategory = selectedCategory,
                         onSelectCategory = { selectedCategory = it },
                         onAddDownload = { url, conns, cat, _ ->
-                            onAddDownload(url, null, conns, cat)
+                            onAddDownload(url, null, conns, cat, null)
                         },
                         onTogglePauseResume = onTogglePauseResume,
                         onRetryDownload = onRetryDownload,
@@ -489,7 +489,7 @@ fun HyperBHAppContent(
                             onClearPendingSharedUrl()
                         },
                         onDownloadSelected = { streamUrl, fileName, cat, conns ->
-                            onAddDownload(streamUrl, fileName, conns, cat)
+                            onAddDownload(streamUrl, fileName, conns, cat, null)
                             selectedTab = 0 // Switch to Downloads tab to see the live download
                             activePickerUrl = null
                             onClearPendingSharedUrl()
@@ -498,9 +498,9 @@ fun HyperBHAppContent(
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = videoPageUrl,
-                                baseDirectory = destinationDir ?: state.settings.defaultDownloadDir,
+                                baseDirectory = state.settings.defaultDownloadDir,
                                 category = cat,
-                                useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
+                                useCategoryFolders = state.settings.useCategoryFolders,
                                 formatId = "best",
                                 fragmentConcurrency = state.settings.maxConnections.coerceIn(1, 128)
                             )
@@ -524,7 +524,7 @@ fun HyperBHAppContent(
                             onClearPendingExternalDownload()
                         },
                         onStartDownload = { url, conns, cat, _ ->
-                            onAddDownload(url, null, conns, cat)
+                            onAddDownload(url, null, conns, cat, null)
                             selectedTab = 0
                         },
                         onStartDownloadWithFileName = { url, fileName, conns, cat, destinationDir ->
