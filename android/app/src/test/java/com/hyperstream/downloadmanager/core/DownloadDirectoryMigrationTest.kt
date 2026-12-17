@@ -25,11 +25,20 @@ class DownloadDirectoryMigrationTest {
     }
 
     @Test
-    fun forcesUnrelatedCustomFoldersIntoHyperBhRoot() {
+    fun preservesUnrelatedCustomFolders() {
+        val customPath = "/storage/emulated/0/Movies/Personal"
+        assertEquals(
+            customPath,
+            MdmRepository.normalizeDownloadDirectory(customPath)
+        )
+    }
+
+    @Test
+    fun migratesNestedLegacyHyperStreamCategoryFolders() {
         assertEquals(
             MdmRepository.DEFAULT_DOWNLOADS_DIR,
             MdmRepository.normalizeDownloadDirectory(
-                "/storage/emulated/0/Movies/Personal"
+                "/storage/emulated/0/Download/HyperStream/Video/Movies"
             )
         )
     }
