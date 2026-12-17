@@ -36,6 +36,9 @@ pub enum ControllerCommand {
         referer: Option<String>,
         #[serde(default)]
         cookie: Option<String>,
+        /// Optional per-download destination. When set, category subfolders are disabled.
+        #[serde(default)]
+        destination_dir: Option<String>,
     },
     PauseDownload {
         id: u64,
@@ -240,6 +243,7 @@ impl AndroidCoreController {
                 user_agent,
                 referer,
                 cookie,
+                destination_dir,
             } => {
                 let mut st = self.state.lock().unwrap();
                 let id = st.next_id.max(1);
@@ -261,17 +265,27 @@ impl AndroidCoreController {
                 let cat = category
                     .filter(|s| !s.trim().is_empty())
                     .unwrap_or_else(|| infer_category(&inferred_name));
-                let base_dir = if !st.settings.default_download_dir.trim().is_empty() {
+                let configured_base = if !st.settings.default_download_dir.trim().is_empty() {
                     PathBuf::from(st.settings.default_download_dir.trim())
                 } else {
                     self.downloads_dir.clone()
                 };
-                let mut save_dir = if st.settings.use_category_folders {
-                    base_dir.join(&cat)
+                let is_custom_destination = destination_dir
+                    .as_deref()
+                    .is_some_and(|value| !value.trim().is_empty());
+                let mut save_dir = if let Some(custom) = destination_dir
+                    .filter(|value| !value.trim().is_empty())
+                {
+                    PathBuf::from(custom.trim())
+                } else if st.settings.use_category_folders {
+                    configured_base.join(&cat)
                 } else {
-                    base_dir
+                    configured_base
                 };
                 if let Err(e) = std::fs::create_dir_all(&save_dir) {
+                    if is_custom_destination {
+                        return Err(format!("Cannot create selected download folder {:?}: {}", save_dir, e));
+                    }
                     eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to default downloads_dir.", save_dir, e);
                     let fallback_dir = if st.settings.use_category_folders {
                         self.downloads_dir.join(&cat)
@@ -825,11 +839,13 @@ impl AndroidCoreController {
             if !url_str_is_network(&item.url) {
                 return;
             }
-            let base = if !st.settings.default_download_dir.trim().is_empty() {
-                PathBuf::from(st.settings.default_download_dir.trim())
-            } else {
-                self.downloads_dir.clone()
-            };
+            // Keep extractor-renamed files in the same folder selected for this
+            // individual download. The initial save_path already includes the category
+            // directory for default destinations, or the exact custom directory.
+            let item_dir = Path::new(&item.save_path)
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| self.downloads_dir.clone());
             (
                 item.url.clone(),
                 item.save_path.clone(),
@@ -838,8 +854,8 @@ impl AndroidCoreController {
                 item.user_agent.clone(),
                 item.referer.clone(),
                 item.cookie.clone(),
-                base,
-                st.settings.use_category_folders,
+                item_dir,
+                false,
             )
         };
 
