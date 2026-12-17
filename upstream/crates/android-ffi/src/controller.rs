@@ -1196,6 +1196,12 @@ impl AndroidCoreController {
                                 d.speed_bps = 0;
                                 d.active_connections = 0;
                             }
+                            if let Ok(bytes) = serde_json::to_vec_pretty(&*st) {
+                                let _ = craft_atomic::atomic_write(
+                                    &storage_dir.join("hyperstream_state.json"),
+                                    &bytes,
+                                );
+                            }
                             if let Ok(mut tokens) = tokens_arc.lock() {
                                 tokens.remove(&id);
                             }
