@@ -105,7 +105,7 @@ fun NewDownloadSheet(
     var autoFilledFromClipboard by remember { mutableStateOf(initialRequest != null) }
     var checksumInput by remember { mutableStateOf("") }
     var showChecksum by remember { mutableStateOf(false) }
-    var selectedEngine by remember { mutableStateOf(initialEngine) }
+    var selectedEngine by remember(initialEngine) { mutableStateOf(initialEngine) }
     var ytDlpFormats by remember { mutableStateOf<List<YtDlpFormat>>(emptyList()) }
     var selectedYtDlpFormat by remember { mutableStateOf("best") }
     var formatsLoading by remember { mutableStateOf(false) }
