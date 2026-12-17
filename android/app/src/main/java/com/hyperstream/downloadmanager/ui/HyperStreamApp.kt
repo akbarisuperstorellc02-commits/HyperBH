@@ -490,6 +490,7 @@ fun HyperBHAppContent(
                             onClearPendingSharedUrl()
                         },
                         existingDownloads = state.downloads,
+                        existingYtDlpUrls = ytDlpDownloads.map { it.url },
                         onShowExistingDownload = { selectedTab = 0 },
                         onDownloadSelected = { streamUrl, fileName, cat, conns, destinationDir ->
                             onAddDownload(streamUrl, fileName, conns, cat, destinationDir)
