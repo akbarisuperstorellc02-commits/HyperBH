@@ -655,6 +655,22 @@ fun NewDownloadSheet(
                 Text("Remember this folder for future downloads", style = MaterialTheme.typography.bodySmall)
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showChecksum = !showChecksum }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(
+                    text = if (showChecksum) localize("Hide checksum verification") else localize("Add checksum verification"),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+
             if (showChecksum) {
                 OutlinedTextField(
                     value = checksumInput,
