@@ -531,7 +531,8 @@ fun SmartFormatPickerSheet(
                             val target = selectedStream ?: activeStreams.firstOrNull()
                             if (target != null) {
                                 val duplicate = existingDownloads.firstOrNull { item ->
-                                    item.url.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true)
+                                    item.url.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true) ||
+                                        (item.name.equals(target.fileName, ignoreCase = true) && item.category.equals(target.category, ignoreCase = true))
                                 }
                                 val ytDuplicate = existingYtDlpUrls.any { it.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true) }
                                 if (duplicate != null || ytDuplicate) {
@@ -582,7 +583,19 @@ fun SmartFormatPickerSheet(
                     onDismiss()
                 }) { Text("Download again") } },
                 dismissButton = {
-                    Row {
+                    Column {
+                        TextButton(onClick = {
+                            val target = selectedStream
+                            if (target != null) {
+                                val original = target.fileName
+                                val dot = original.lastIndexOf('.')
+                                val renamed = if (dot > 0) original.substring(0, dot) + " (2)" + original.substring(dot) else original + " (2)"
+                                onDownloadSelected(target.url, renamed, target.category, selectedConnections, selectedDestination)
+                            }
+                            duplicateDownload = null
+                            duplicateDownloadName = null
+                            onDismiss()
+                        }) { Text("Save with a new name") }
                         TextButton(onClick = { duplicateDownload = null; duplicateDownloadName = null }) { Text("Cancel new download") }
                         TextButton(onClick = { duplicateDownload = null; duplicateDownloadName = null; onShowExistingDownload?.invoke(); onDismiss() }) { Text("Show existing") }
                     }
