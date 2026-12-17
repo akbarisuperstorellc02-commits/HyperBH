@@ -193,9 +193,16 @@ impl AndroidCoreController {
         loaded
             .downloads
             .retain(|d| !(d.name == "watch" && d.downloaded_bytes == 0));
+        // A process restart invalidates every in-memory transfer task, regardless
+        // of how many bytes were already downloaded. Mark all interrupted jobs as
+        // Paused so the UI can resume the existing .part + .mdm.json state instead
+        // of leaving a stale "Downloading" row that cannot be restarted.
         for d in &mut loaded.downloads {
-            if (d.status == "Downloading" || d.status == "Probing") && d.downloaded_bytes == 0 && d.total_bytes == 0 {
+            if d.status == "Downloading" || d.status == "Probing" {
                 d.status = "Paused".to_string();
+                d.speed_bps = 0;
+                d.active_connections = 0;
+                d.eta_seconds = None;
             }
         }
 
@@ -901,8 +908,8 @@ impl AndroidCoreController {
                             downloads_dir.clone()
                         };
                         if let Err(e) = std::fs::create_dir_all(&save_dir) {
-                            eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperStream.", save_dir, e);
-                            let fallback = PathBuf::from("/storage/emulated/0/Download/HyperStream");
+                            eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperBH.", save_dir, e);
+                            let fallback = PathBuf::from("/storage/emulated/0/Download/HyperBH");
                             let _ = std::fs::create_dir_all(&fallback);
                             save_dir = fallback;
                         }
@@ -1022,8 +1029,8 @@ impl AndroidCoreController {
                                 downloads_dir.clone()
                             };
                             if let Err(e) = std::fs::create_dir_all(&save_dir) {
-                                eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperStream.", save_dir, e);
-                                let fallback = PathBuf::from("/storage/emulated/0/Download/HyperStream");
+                                eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperBH.", save_dir, e);
+                                let fallback = PathBuf::from("/storage/emulated/0/Download/HyperBH");
                                 let _ = std::fs::create_dir_all(&fallback);
                                 save_dir = fallback;
                             }
@@ -1163,8 +1170,28 @@ impl AndroidCoreController {
                     update_resume_state_url(&effective_save_path, &effective_url);
                     let resume_headers = req.headers.clone();
                     let resume_opts = opts.clone();
-                    mdm_engine::Download::resume(st_file, resume_headers, resume_opts)
-                        .unwrap_or_else(|_| mdm_engine::Download::start(req, opts))
+                    match mdm_engine::Download::resume(st_file, resume_headers, resume_opts) {
+                        Ok(download) => download,
+                        Err(err) => {
+                            // A resume failure must never silently fall back to a fresh
+                            // download at the same destination: that could truncate or
+                            // overwrite the user's partial file. Preserve it and surface
+                            // a recoverable error instead.
+                            let mut st = state_arc.lock().unwrap();
+                            if let Some(d) = st.downloads.iter_mut().find(|d| d.id == id) {
+                                d.status = "Failed".to_string();
+                                d.error_message = Some(format!(
+                                    "Cannot safely resume this partial download; existing data was preserved: {err}"
+                                ));
+                                d.speed_bps = 0;
+                                d.active_connections = 0;
+                            }
+                            if let Ok(mut tokens) = tokens_arc.lock() {
+                                tokens.remove(&id);
+                            }
+                            return;
+                        }
+                    }
                 } else {
                     mdm_engine::Download::start(req, opts)
                 }
@@ -1473,7 +1500,7 @@ fn update_resume_state_url(save_path: &str, new_url: &str) {
 /// cannot be overwritten or deleted, picks a clean numbered path (`_1`, `_2`, ...).
 fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: bool) -> (String, bool) {
     let dest = PathBuf::from(save_path);
-    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperStream"));
+    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperBH"));
 
     if !parent.exists() {
         let _ = std::fs::create_dir_all(parent);
@@ -1493,10 +1520,10 @@ fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: boo
 
     if !is_parent_writable {
         eprintln!(
-            "Destination parent {:?} is not writable. Falling back to public Download/HyperStream.",
+            "Destination parent {:?} is not writable. Falling back to public Download/HyperBH.",
             parent
         );
-        let fallback_parent = Path::new("/storage/emulated/0/Download/HyperStream");
+        let fallback_parent = Path::new("/storage/emulated/0/Download/HyperBH");
         let _ = std::fs::create_dir_all(fallback_parent);
         let fname = dest.file_name().unwrap_or_else(|| std::ffi::OsStr::new("download"));
         let fallback_dest = fallback_parent.join(fname);
@@ -1538,7 +1565,7 @@ fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: boo
     }
 
     // FUSE refused deleting stale files owned by a previous install: pick a fresh numbered name.
-    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperStream"));
+    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperBH"));
     let stem = dest
         .file_stem()
         .and_then(|s| s.to_str())
