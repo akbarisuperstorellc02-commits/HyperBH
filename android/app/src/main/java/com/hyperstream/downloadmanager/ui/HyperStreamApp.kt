@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.MdmUiState
 import com.hyperstream.downloadmanager.core.SettingsUi
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
 import com.hyperstream.downloadmanager.shizuku.ShizukuManager
 import com.hyperstream.downloadmanager.shizuku.ShizukuResult
 import com.hyperstream.downloadmanager.ui.components.SmartFormatPickerSheet
@@ -97,10 +98,10 @@ fun HyperBHApp(
         pendingExternalDownload = pendingExternal,
         onClearPendingSharedUrl = { repository.setPendingSharedUrl(null) },
         onClearPendingExternalDownload = { repository.setPendingExternalDownload(null) },
-        onAddDownload = { url, fileName, conns, cat ->
-            repository.addDownload(url = url, fileName = fileName, category = cat, connections = conns)
+        onAddDownload = { url, fileName, conns, cat, destinationDir ->
+            repository.addDownload(url = url, fileName = fileName, category = cat, connections = conns, destinationDir = destinationDir)
         },
-        onAddDownloadWithHeaders = { url, fileName, conns, cat, ua, ref, cookie ->
+        onAddDownloadWithHeaders = { url, fileName, conns, cat, ua, ref, cookie, destinationDir ->
             repository.addDownload(
                 url = url,
                 fileName = fileName,
@@ -108,7 +109,8 @@ fun HyperBHApp(
                 connections = conns,
                 userAgent = ua,
                 referer = ref,
-                cookie = cookie
+                cookie = cookie,
+                destinationDir = destinationDir
             )
         },
         onTogglePauseResume = { repository.togglePauseResume(it) },
@@ -146,8 +148,8 @@ fun HyperBHAppContent(
     pendingExternalDownload: com.hyperstream.downloadmanager.browser.ExternalDownloadRequest? = null,
     onClearPendingSharedUrl: () -> Unit = {},
     onClearPendingExternalDownload: () -> Unit = {},
-    onAddDownload: (url: String, fileName: String?, connections: Int, category: String) -> Unit = { _, _, _, _ -> },
-    onAddDownloadWithHeaders: (url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit = { u, f, c, cat, _, _, _ -> },
+    onAddDownload: (url: String, fileName: String?, connections: Int, category: String, destinationDir: String?) -> Unit = { _, _, _, _, _ -> },
+    onAddDownloadWithHeaders: (url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?, destinationDir: String?) -> Unit = { _, _, _, _, _, _, _, _ -> },
     onTogglePauseResume: (Long) -> Unit = {},
     onRetryDownload: (Long) -> Unit = {},
     onRefreshLink: (Long, String) -> Unit = { _, _ -> },
@@ -158,15 +160,18 @@ fun HyperBHAppContent(
     onWhitelistDoze: () -> String = { "Doze whitelist requested via Shizuku" },
     onSilentSelfUpdate: () -> String = { "Silent APK update triggered via Shizuku" }
 ) {
+    val appContext = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(initialTab) }
     var selectedCategory by remember { mutableStateOf("All") }
     var inspectedDownloadId by remember { mutableStateOf<Long?>(null) }
     var activePickerUrl by remember { mutableStateOf<String?>(null) }
     var showNewDownloadSheet by remember { mutableStateOf(false) }
+    var selectedDownloadEngine by remember { mutableStateOf("native") }
     var showSearchBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     val pendingOpenNotif by repository.pendingOpenNotificationsTab.collectAsState()
+    val ytDlpDownloads by YtDlpEngineManager.downloads.collectAsState()
 
     LaunchedEffect(pendingOpenNotif) {
         if (pendingOpenNotif) {
@@ -404,7 +409,7 @@ fun HyperBHAppContent(
                         selectedCategory = selectedCategory,
                         onSelectCategory = { selectedCategory = it },
                         onAddDownload = { url, conns, cat, _ ->
-                            onAddDownload(url, null, conns, cat)
+                            onAddDownload(url, null, conns, cat, null)
                         },
                         onTogglePauseResume = onTogglePauseResume,
                         onRetryDownload = onRetryDownload,
@@ -416,7 +421,9 @@ fun HyperBHAppContent(
                         showSearchBar = showSearchBar,
                         searchQuery = searchQuery,
                         onSearchQueryChange = { searchQuery = it },
-                        onOpenNewDownloadSheet = { showNewDownloadSheet = true }
+                        onOpenNewDownloadSheet = { showNewDownloadSheet = true },
+                        selectedDownloadEngine = selectedDownloadEngine,
+                        onSelectDownloadEngine = { selectedDownloadEngine = it }
                     )
                     1 -> GrabberScreen(
                         repository = repository,
@@ -425,7 +432,7 @@ fun HyperBHAppContent(
                             activePickerUrl = url
                         },
                         onQueueUrls = { urls ->
-                            urls.forEach { u -> onAddDownload(u, null, 128, "Video") }
+                            urls.forEach { u -> onAddDownload(u, null, 128, "Video", null) }
                             selectedTab = 0
                         }
                     )
@@ -482,9 +489,26 @@ fun HyperBHAppContent(
                             activePickerUrl = null
                             onClearPendingSharedUrl()
                         },
-                        onDownloadSelected = { streamUrl, fileName, cat, conns ->
-                            onAddDownload(streamUrl, fileName, conns, cat)
+                        existingDownloads = state.downloads,
+                        existingYtDlpUrls = ytDlpDownloads.map { it.url },
+                        onShowExistingDownload = { selectedTab = 0 },
+                        onDownloadSelected = { streamUrl, fileName, cat, conns, destinationDir ->
+                            onAddDownload(streamUrl, fileName, conns, cat, destinationDir)
                             selectedTab = 0 // Switch to Downloads tab to see the live download
+                            activePickerUrl = null
+                            onClearPendingSharedUrl()
+                        },
+                        onStartYtDlpDownload = { videoPageUrl, cat, destinationDir ->
+                            YtDlpEngineManager.enqueue(
+                                context = appContext,
+                                url = videoPageUrl,
+                                baseDirectory = destinationDir ?: state.settings.defaultDownloadDir,
+                                category = cat,
+                                useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
+                                formatId = "best",
+                                fragmentConcurrency = state.settings.maxConnections.coerceIn(1, 128)
+                            )
+                            selectedTab = 0
                             activePickerUrl = null
                             onClearPendingSharedUrl()
                         }
@@ -504,15 +528,29 @@ fun HyperBHAppContent(
                             onClearPendingExternalDownload()
                         },
                         onStartDownload = { url, conns, cat, _ ->
-                            onAddDownload(url, null, conns, cat)
+                            onAddDownload(url, null, conns, cat, null)
                             selectedTab = 0
                         },
-                        onStartDownloadWithFileName = { url, fileName, conns, cat ->
-                            onAddDownload(url, fileName, conns, cat)
+                        onStartDownloadWithFileName = { url, fileName, conns, cat, destinationDir ->
+                            onAddDownload(url, fileName, conns, cat, destinationDir)
                             selectedTab = 0
                         },
-                        onStartDownloadWithHeaders = { url, fileName, conns, cat, ua, ref, cookie ->
-                            onAddDownloadWithHeaders(url, fileName, conns, cat, ua, ref, cookie)
+                        onStartDownloadWithHeaders = { url, fileName, conns, cat, ua, ref, cookie, destinationDir ->
+                            onAddDownloadWithHeaders(url, fileName, conns, cat, ua, ref, cookie, destinationDir)
+                            selectedTab = 0
+                        },
+                        initialEngine = selectedDownloadEngine,
+                        onEngineSelected = { selectedDownloadEngine = it },
+                        onStartYtDlpDownload = { url, cat, formatId, fragmentConcurrency, destinationDir ->
+                            YtDlpEngineManager.enqueue(
+                                context = appContext,
+                                url = url,
+                                baseDirectory = destinationDir ?: state.settings.defaultDownloadDir,
+                                category = cat,
+                                useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
+                                formatId = formatId,
+                                fragmentConcurrency = fragmentConcurrency
+                            )
                             selectedTab = 0
                         },
                         onOpenFormatPicker = { url ->

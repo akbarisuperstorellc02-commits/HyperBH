@@ -5,6 +5,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.net.Uri
+import android.app.AlertDialog
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,6 +38,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         YouTubeWebViewExtractor.attachHost(this)
         repository = MdmRepository.forContext(this)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val prefs = getSharedPreferences("hyperbh_download_preferences", MODE_PRIVATE)
+            if (!Settings.canDrawOverlays(this) && !prefs.getBoolean("overlay_permission_prompted", false)) {
+                prefs.edit().putBoolean("overlay_permission_prompted", true).putBoolean("floating_overlay_enabled", true).apply()
+                AlertDialog.Builder(this)
+                    .setTitle("HyperBH floating downloads")
+                    .setMessage("Allow display over other apps to show download progress and controls while you use other apps.")
+                    .setPositiveButton("Enable") { _, _ ->
+                        runCatching {
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        }
+                    }
+                    .setNegativeButton("Not now", null)
+                    .show()
+            }
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
@@ -143,6 +163,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         YouTubeWebViewExtractor.attachHost(this)
+        val prefs = getSharedPreferences("hyperbh_download_preferences", MODE_PRIVATE)
+        if (prefs.getBoolean("floating_overlay_enabled", false) &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))
+        ) {
+            com.hyperstream.downloadmanager.service.HyperBHFloatingOverlayService.start(this)
+        }
     }
 
     override fun onDestroy() {

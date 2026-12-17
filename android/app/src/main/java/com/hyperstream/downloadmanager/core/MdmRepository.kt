@@ -82,16 +82,25 @@ class MdmRepository(
                 parsed.settings.copy(
                     themeId = currentSettings.themeId,
                     darkMode = currentSettings.darkMode,
-                    localeCode = currentSettings.localeCode
+                    localeCode = currentSettings.localeCode,
+                    defaultDownloadDir = normalizeDownloadDirectory(parsed.settings.defaultDownloadDir)
                 )
             } else {
                 parsed.settings.copy(
                     themeId = "obsidian",
                     darkMode = "dark",
-                    localeCode = currentSettings.localeCode
+                    localeCode = currentSettings.localeCode,
+                    defaultDownloadDir = normalizeDownloadDirectory(parsed.settings.defaultDownloadDir)
                 )
             }
             _uiState.value = parsed.copy(settings = effectiveSettings)
+            // Persist the migration into the native engine as well; otherwise its
+            // saved legacy path could be reused for the next native download.
+            if (parsed.settings.defaultDownloadDir != effectiveSettings.defaultDownloadDir) {
+                MdmNative.safeExecuteCommand(
+                    """{"op":"update_settings","default_download_dir":${quote(effectiveSettings.defaultDownloadDir)}}"""
+                )
+            }
             for (d in parsed.downloads) {
                 if (d.status == "Completed" && YouTubeMp4Muxer.hasPendingCompanionAudio(d.savePath)) {
                     val targetPath = d.savePath
@@ -118,7 +127,8 @@ class MdmRepository(
         checksumExpected: String? = null,
         userAgent: String? = null,
         referer: String? = null,
-        cookie: String? = null
+        cookie: String? = null,
+        destinationDir: String? = null
     ) {
         val clamped = connections.coerceIn(1, 128)
         val platform = com.hyperstream.downloadmanager.browser.LinkParser.detectPlatformName(url)
@@ -131,7 +141,9 @@ class MdmRepository(
             ?.let { ""","referer":${quote(it)}""" } ?: ""
         val cookieField = cookie?.takeIf { it.isNotBlank() }
             ?.let { ""","cookie":${quote(it)}""" } ?: ""
-        val cmd = """{"op":"add_download","url":${quote(url)},"connections":$clamped,"category":${quote(category)},"queue":${quote(queue)},"start_immediately":${queue != "Overnight"}$nameField$uaField$refField$cookieField}"""
+        val destinationField = destinationDir?.takeIf { it.isNotBlank() }
+            ?.let { ""","destination_dir":${quote(it)}""" } ?: ""
+        val cmd = """{"op":"add_download","url":${quote(url)},"connections":$clamped,"category":${quote(category)},"queue":${quote(queue)},"start_immediately":${queue != "Overnight"}$nameField$uaField$refField$cookieField$destinationField}"""
         MdmNative.safeExecuteCommand(cmd)
         refreshFromNative()
     }
@@ -251,7 +263,10 @@ class MdmRepository(
     fun updateSettings(transform: (SettingsUi) -> SettingsUi) {
         _uiState.update { state ->
             val next = transform(state.settings).let {
-                it.copy(maxConnections = it.maxConnections.coerceIn(1, 128))
+                it.copy(
+                    maxConnections = it.maxConnections.coerceIn(1, 128),
+                    defaultDownloadDir = normalizeDownloadDirectory(it.defaultDownloadDir)
+                )
             }
             if (next.localeCode != state.settings.localeCode) persistLocaleCode(next.localeCode)
             MdmNative.safeExecuteCommand(
@@ -264,6 +279,26 @@ class MdmRepository(
     companion object {
         /** Public folder where finished files land (Video/, Music/, Programs/ …). */
         const val DEFAULT_DOWNLOADS_DIR = "/storage/emulated/0/Download/HyperBH"
+
+        /**
+         * Keep the HyperBH root as the default, migrate known legacy download paths,
+         * and preserve a valid user-selected custom directory. Custom destinations
+         * are intentionally not rewritten to HyperBH.
+         */
+        internal fun normalizeDownloadDirectory(path: String): String {
+            val candidate = path.trim().trimEnd('/')
+            if (candidate.isBlank()) return DEFAULT_DOWNLOADS_DIR
+            val normalized = candidate.replace('\\', '/')
+            val legacyRoots = listOf(
+                "/storage/emulated/0/Download/HyperStream",
+                "/storage/emulated/0/Download/ADM/12"
+            )
+            val isLegacyPath = legacyRoots.any { root ->
+                normalized.equals(root, ignoreCase = true) ||
+                    normalized.startsWith(root + "/", ignoreCase = true)
+            }
+            return if (isLegacyPath) DEFAULT_DOWNLOADS_DIR else normalized
+        }
 
         @Volatile private var instance: MdmRepository? = null
 

@@ -2,13 +2,13 @@ name: HyperBH Android CI
 
 on:
   push:
-    branches: ["main", "feat/**"]
+    branches: ["main", "feat/**", "feature/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
 
 concurrency:
-  group: hyperbh-android-ci-${{ github.head_ref || github.ref_name }}
+  group: hyperbh-android-ci-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
