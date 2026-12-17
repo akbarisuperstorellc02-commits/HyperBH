@@ -90,6 +90,7 @@ fun SmartFormatPickerSheet(
     onDismiss: () -> Unit,
     onDownloadSelected: (streamUrl: String, fileName: String, category: String, connections: Int, destinationDir: String?) -> Unit,
     existingDownloads: List<DownloadItemUi> = emptyList(),
+    existingYtDlpUrls: List<String> = emptyList(),
     onShowExistingDownload: (() -> Unit)? = null,
     onStartYtDlpDownload: ((url: String, category: String, destinationDir: String?) -> Unit)? = null
 ) {
@@ -109,6 +110,7 @@ fun SmartFormatPickerSheet(
     var rememberFolder by remember { mutableStateOf(folderPrefs.getBoolean("remember_custom_folder", false)) }
     var selectedDestination by remember(url) { mutableStateOf(if (rememberFolder) folderPrefs.getString("custom_folder_path", null) else null) }
     var duplicateDownload by remember { mutableStateOf<DownloadItemUi?>(null) }
+    var duplicateDownloadName by remember { mutableStateOf<String?>(null) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) runCatching {
             val documentId = DocumentsContract.getTreeDocumentId(uri)
@@ -531,8 +533,10 @@ fun SmartFormatPickerSheet(
                                 val duplicate = existingDownloads.firstOrNull { item ->
                                     item.url.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true)
                                 }
-                                if (duplicate != null) {
+                                val ytDuplicate = existingYtDlpUrls.any { it.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true) }
+                                if (duplicate != null || ytDuplicate) {
                                     duplicateDownload = duplicate
+                                    duplicateDownloadName = duplicate?.name ?: "yt-dlp queue item"
                                 } else {
                                     onDownloadSelected(target.url, target.fileName, target.category, selectedConnections, selectedDestination)
                                     onDismiss()
@@ -569,17 +573,18 @@ fun SmartFormatPickerSheet(
             AlertDialog(
                 onDismissRequest = { duplicateDownload = null },
                 title = { Text("Duplicate download detected") },
-                text = { Text("This link is already in your download list as: " + duplicate.name + ". Choose what to do next.") },
+                text = { Text("This link is already in your download list as: " + (duplicateDownloadName ?: duplicate.name) + ". Choose what to do next.") },
                 confirmButton = { TextButton(onClick = {
                     val target = selectedStream
                     if (target != null) onDownloadSelected(target.url, target.fileName, target.category, selectedConnections, selectedDestination)
                     duplicateDownload = null
+                    duplicateDownloadName = null
                     onDismiss()
                 }) { Text("Download again") } },
                 dismissButton = {
                     Row {
-                        TextButton(onClick = { duplicateDownload = null }) { Text("Cancel new download") }
-                        TextButton(onClick = { duplicateDownload = null; onShowExistingDownload?.invoke(); onDismiss() }) { Text("Show existing") }
+                        TextButton(onClick = { duplicateDownload = null; duplicateDownloadName = null }) { Text("Cancel new download") }
+                        TextButton(onClick = { duplicateDownload = null; duplicateDownloadName = null; onShowExistingDownload?.invoke(); onDismiss() }) { Text("Show existing") }
                     }
                 }
             )
