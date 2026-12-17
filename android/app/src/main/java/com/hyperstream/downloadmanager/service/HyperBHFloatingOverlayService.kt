@@ -87,8 +87,17 @@ class HyperBHFloatingOverlayService : Service() {
                 progress?.visibility = if (collapsed) View.GONE else View.VISIBLE
             }
         }
+        val close = Button(this).apply {
+            text = "×"
+            setOnClickListener {
+                getSharedPreferences("hyperbh_download_preferences", MODE_PRIVATE)
+                    .edit().putBoolean("floating_overlay_enabled", false).apply()
+                stopSelf()
+            }
+        }
         header.addView(title, LinearLayout.LayoutParams(0, dp(36), 1f))
         header.addView(collapse)
+        header.addView(close)
         root.addView(header)
         detail = TextView(this).apply {
             setTextColor(0xFFE2E8F0.toInt())
