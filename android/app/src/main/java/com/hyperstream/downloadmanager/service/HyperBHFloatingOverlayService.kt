@@ -106,17 +106,25 @@ class HyperBHFloatingOverlayService : Service() {
         val pause = Button(this).apply {
             text = "Pause / Resume"
             setOnClickListener {
-                activeNative?.let { MdmRepository.forContext(this@HyperBHFloatingOverlayService).togglePauseResume(it.id) }
-                activeYt?.let { item ->
-                    if (item.status == "Paused") YtDlpEngineManager.resume(item.id) else YtDlpEngineManager.pause(item.id)
+                val native = activeNative
+                if (native != null) {
+                    MdmRepository.forContext(this@HyperBHFloatingOverlayService).togglePauseResume(native.id)
+                } else {
+                    activeYt?.let { item ->
+                        if (item.status == "Paused") YtDlpEngineManager.resume(item.id) else YtDlpEngineManager.pause(item.id)
+                    }
                 }
             }
         }
         val stop = Button(this).apply {
             text = "Stop"
             setOnClickListener {
-                activeNative?.let { MdmRepository.forContext(this@HyperBHFloatingOverlayService).cancelDownload(it.id, deleteFile = false) }
-                activeYt?.let { YtDlpEngineManager.cancel(it.id) }
+                val native = activeNative
+                if (native != null) {
+                    MdmRepository.forContext(this@HyperBHFloatingOverlayService).cancelDownload(native.id, deleteFile = false)
+                } else {
+                    activeYt?.let { YtDlpEngineManager.cancel(it.id) }
+                }
             }
         }
         controls?.addView(pause, LinearLayout.LayoutParams(0, dp(42), 1f))
