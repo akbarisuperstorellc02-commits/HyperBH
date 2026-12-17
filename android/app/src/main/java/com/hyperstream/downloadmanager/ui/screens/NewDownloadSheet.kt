@@ -26,6 +26,11 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.DocumentsContract
+import android.widget.Toast
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -90,16 +95,48 @@ fun NewDownloadSheet(
     initialRequest: com.hyperstream.downloadmanager.browser.ExternalDownloadRequest? = null,
     onDismiss: () -> Unit,
     onStartDownload: (url: String, connections: Int, category: String, checksum: String?) -> Unit,
-    onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String) -> Unit)? = null,
-    onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit)? = null,
+    onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String, destinationDir: String?) -> Unit)? = null,
+    onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?, destinationDir: String?) -> Unit)? = null,
     onOpenFormatPicker: ((url: String) -> Unit)? = null,
-    onStartYtDlpDownload: ((url: String, category: String, formatId: String, fragmentConcurrency: Int) -> Unit)? = null,
+    onStartYtDlpDownload: ((url: String, category: String, formatId: String, fragmentConcurrency: Int, destinationDir: String?) -> Unit)? = null,
     initialEngine: String = "native",
     onEngineSelected: ((String) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val folderPrefs = remember(context) { context.getSharedPreferences("hyperbh_download_preferences", android.content.Context.MODE_PRIVATE) }
+    var rememberFolder by remember { mutableStateOf(folderPrefs.getBoolean("remember_custom_folder", false)) }
+    var rememberedFolder by remember { mutableStateOf(folderPrefs.getString("custom_folder_path", null)) }
+    var selectedDestination by remember(initialRequest?.url) {
+        mutableStateOf(if (rememberFolder) rememberedFolder else null)
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                val documentId = DocumentsContract.getTreeDocumentId(uri)
+                val parts = documentId.split(":", limit = 2)
+                val volume = parts.firstOrNull().orEmpty()
+                val relative = parts.getOrNull(1).orEmpty().trim('/')
+                if (!volume.equals("primary", ignoreCase = true)) {
+                    throw IllegalArgumentException("This folder provider is not a direct filesystem folder. Please select a folder in internal shared storage.")
+                }
+                val root = "/storage/emulated/0"
+                val resolved = if (relative.isBlank()) root else "$root/$relative"
+                selectedDestination = resolved
+                if (rememberFolder) {
+                    rememberedFolder = resolved
+                    folderPrefs.edit().putString("custom_folder_path", resolved).apply()
+                }
+            }.onFailure {
+                Toast.makeText(context, it.message ?: "Could not use this folder", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     var urlInput by remember(initialRequest?.url) { mutableStateOf(initialRequest?.url.orEmpty()) }
     var autoFilledFromClipboard by remember { mutableStateOf(initialRequest != null) }
@@ -555,7 +592,7 @@ fun NewDownloadSheet(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { showChecksum = !showChecksum }
+                    .clickable { folderPicker.launch(null) }
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -582,8 +619,9 @@ fun NewDownloadSheet(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        val shortBase = defaultDownloadDir.removePrefix("/storage/emulated/0/").trimEnd('/')
-                        val displayDir = if (useCategoryFolders) "$shortBase/$activeCategory" else shortBase
+                        val selectedDir = selectedDestination
+                        val shortBase = (selectedDir ?: defaultDownloadDir).removePrefix("/storage/emulated/0/").trimEnd('/')
+                        val displayDir = if (selectedDir == null && useCategoryFolders) "$shortBase/$activeCategory" else shortBase
                         Text(
                             text = displayDir,
                             fontWeight = FontWeight.SemiBold,
@@ -591,12 +629,30 @@ fun NewDownloadSheet(
                         )
                     }
                     Text(
-                        text = if (showChecksum) "Hide hash" else "+ Checksum",
+                        text = "Change",
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = rememberFolder,
+                    onCheckedChange = { checked ->
+                        rememberFolder = checked
+                        folderPrefs.edit().putBoolean("remember_custom_folder", checked).apply()
+                        if (checked && selectedDestination != null) {
+                            rememberedFolder = selectedDestination
+                            folderPrefs.edit().putString("custom_folder_path", selectedDestination).apply()
+                        } else if (!checked) {
+                            rememberedFolder = null
+                            folderPrefs.edit().remove("custom_folder_path").apply()
+                        }
+                    }
+                )
+                Text("Remember this folder for future downloads", style = MaterialTheme.typography.bodySmall)
             }
 
             if (showChecksum) {
@@ -628,7 +684,7 @@ fun NewDownloadSheet(
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
                             if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
-                                onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat, selectedConnections.coerceIn(1, 128))
+                                onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat, selectedConnections.coerceIn(1, 128), selectedDestination)
                             } else if (onStartDownloadWithHeaders != null) {
                                 onStartDownloadWithHeaders(
                                     finalUrl,
@@ -637,14 +693,16 @@ fun NewDownloadSheet(
                                     activeCategory,
                                     initialRequest?.userAgent,
                                     initialRequest?.referer,
-                                    initialRequest?.cookie
+                                    initialRequest?.cookie,
+                                    selectedDestination
                                 )
                             } else if (onStartDownloadWithFileName != null) {
                                 onStartDownloadWithFileName(
                                     finalUrl,
                                     finalName,
                                     selectedConnections,
-                                    activeCategory
+                                    activeCategory,
+                                    selectedDestination
                                 )
                             } else {
                                 onStartDownload(
