@@ -56,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.hyperstream.downloadmanager.core.MdmUiState
 import com.hyperstream.downloadmanager.core.SettingsUi
+import com.hyperstream.downloadmanager.service.HyperBHFloatingOverlayService
 import com.hyperstream.downloadmanager.ui.theme.MdmThemeStyle
 import kotlinx.coroutines.launch
 
@@ -151,12 +152,15 @@ fun SettingsAndUpdaterScreen(
     var customDirInput by remember(s.defaultDownloadDir) { mutableStateOf(s.defaultDownloadDir) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
     var allFilesAccessGranted by remember { mutableStateOf(isAllFilesAccessGranted(context)) }
+    val overlayPrefs = remember(context) { context.getSharedPreferences("hyperbh_download_preferences", Context.MODE_PRIVATE) }
+    var floatingOverlayEnabled by remember { mutableStateOf(overlayPrefs.getBoolean("floating_overlay_enabled", true)) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 batteryUnrestricted = isBatteryOptimizationIgnored(context)
                 allFilesAccessGranted = isAllFilesAccessGranted(context)
+                floatingOverlayEnabled = overlayPrefs.getBoolean("floating_overlay_enabled", true)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -192,6 +196,40 @@ fun SettingsAndUpdaterScreen(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Floating download button", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Keep the movable download panel available while using other apps. An ongoing notification keeps its foreground service visible.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = floatingOverlayEnabled, onCheckedChange = { enabled ->
+                            floatingOverlayEnabled = enabled
+                            overlayPrefs.edit().putBoolean("floating_overlay_enabled", enabled).apply()
+                            if (enabled) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+                                    runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                    Toast.makeText(context, "Allow display over other apps, then return to HyperBH.", Toast.LENGTH_LONG).show()
+                                } else {
+                                    runCatching {
+                                        val serviceIntent = Intent(context, HyperBHFloatingOverlayService::class.java)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(serviceIntent) else context.startService(serviceIntent)
+                                    }.onFailure {
+                                        floatingOverlayEnabled = false
+                                        overlayPrefs.edit().putBoolean("floating_overlay_enabled", false).apply()
+                                        Toast.makeText(context, it.message ?: "Could not start floating controls", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            } else {
+                                HyperBHFloatingOverlayService.stop(context)
+                            }
+                        })
+                    }
+                    Text(if (floatingOverlayEnabled) "Enabled" else "Disabled", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         // HyperBH application language selector
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
