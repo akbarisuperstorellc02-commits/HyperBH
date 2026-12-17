@@ -114,10 +114,6 @@ fun NewDownloadSheet(
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
                 val documentId = DocumentsContract.getTreeDocumentId(uri)
                 val parts = documentId.split(":", limit = 2)
                 val volume = parts.firstOrNull().orEmpty()
@@ -125,6 +121,10 @@ fun NewDownloadSheet(
                 if (!volume.equals("primary", ignoreCase = true)) {
                     throw IllegalArgumentException("This folder provider is not a direct filesystem folder. Please select a folder in internal shared storage.")
                 }
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
                 val root = "/storage/emulated/0"
                 val resolved = if (relative.isBlank()) root else "$root/$relative"
                 selectedDestination = resolved
