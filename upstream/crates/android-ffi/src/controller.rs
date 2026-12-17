@@ -189,6 +189,16 @@ impl AndroidCoreController {
                 settings: SettingsDto::default(),
             });
 
+        // Migrate only the former built-in default. Existing download rows keep
+        // their own save_path, so partial files already under HyperStream can still
+        // resume in place while new downloads use Download/HyperBH.
+        if loaded.settings.default_download_dir.trim_end_matches('/')
+            == "/storage/emulated/0/Download/HyperStream"
+        {
+            loaded.settings.default_download_dir =
+                "/storage/emulated/0/Download/HyperBH".to_string();
+        }
+
         // Clean up any legacy stuck 0-byte "watch" entries from raw YouTube watch URLs
         loaded
             .downloads
