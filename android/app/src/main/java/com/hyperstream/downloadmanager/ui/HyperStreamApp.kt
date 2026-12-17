@@ -171,6 +171,7 @@ fun HyperBHAppContent(
     var searchQuery by remember { mutableStateOf("") }
 
     val pendingOpenNotif by repository.pendingOpenNotificationsTab.collectAsState()
+    val ytDlpDownloads by YtDlpEngineManager.downloads.collectAsState()
 
     LaunchedEffect(pendingOpenNotif) {
         if (pendingOpenNotif) {
@@ -488,19 +489,21 @@ fun HyperBHAppContent(
                             activePickerUrl = null
                             onClearPendingSharedUrl()
                         },
-                        onDownloadSelected = { streamUrl, fileName, cat, conns ->
-                            onAddDownload(streamUrl, fileName, conns, cat, null)
+                        existingDownloads = state.downloads,
+                        onShowExistingDownload = { selectedTab = 0 },
+                        onDownloadSelected = { streamUrl, fileName, cat, conns, destinationDir ->
+                            onAddDownload(streamUrl, fileName, conns, cat, destinationDir)
                             selectedTab = 0 // Switch to Downloads tab to see the live download
                             activePickerUrl = null
                             onClearPendingSharedUrl()
                         },
-                        onStartYtDlpDownload = { videoPageUrl, cat ->
+                        onStartYtDlpDownload = { videoPageUrl, cat, destinationDir ->
                             YtDlpEngineManager.enqueue(
                                 context = appContext,
                                 url = videoPageUrl,
-                                baseDirectory = state.settings.defaultDownloadDir,
+                                baseDirectory = destinationDir ?: state.settings.defaultDownloadDir,
                                 category = cat,
-                                useCategoryFolders = state.settings.useCategoryFolders,
+                                useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
                                 formatId = "best",
                                 fragmentConcurrency = state.settings.maxConnections.coerceIn(1, 128)
                             )
