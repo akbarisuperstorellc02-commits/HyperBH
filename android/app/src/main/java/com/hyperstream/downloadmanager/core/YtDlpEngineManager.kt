@@ -1,6 +1,7 @@
 package com.hyperstream.downloadmanager.core
 
 import android.content.Context
+import android.os.Environment
 import dev.ffmpegkit_maintained.ytdlp.DownloadProgressCallback
 import com.chaquo.python.Python
 import dev.ffmpegkit_maintained.ytdlp.YtDlp
@@ -74,10 +75,16 @@ object YtDlpEngineManager {
     ): Long {
         val id = ids.incrementAndGet()
         val safeCategory = category.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().ifBlank { "Video" }
+        // yt-dlp always writes inside the public HyperBH folder. Older migrated
+        // settings may still point to an unrelated path such as Download/ADM/12.
+        val hyperBhRoot = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "HyperBH"
+        )
         val outputDirectory = if (useCategoryFolders) {
-            File(baseDirectory, safeCategory).absolutePath
+            File(hyperBhRoot, safeCategory).absolutePath
         } else {
-            File(baseDirectory).absolutePath
+            hyperBhRoot.absolutePath
         }
         val effectiveFragmentConcurrency = fragmentConcurrency.coerceIn(1, 128)
         mutableDownloads.update {
@@ -275,14 +282,17 @@ class BeegIE(InfoExtractor):
 
     def _real_extract(self, url):
         video_id = self._match_id(url)
-        webpage = self._download_webpage(url, video_id)
         headers = {
             "User-Agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
-            "Accept": "application/json, text/plain, */*",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
+            "Upgrade-Insecure-Requests": "1",
             "Origin": "https://beeg.com",
             "Referer": "https://beeg.com/",
         }
+        # Beeg rejects some non-browser-looking requests with HTTP 400.
+        # Send browser headers on the page request as well as the playback API.
+        webpage = self._download_webpage(url, video_id, headers=headers)
 
         # Beeg moved playback manifests to this endpoint. Do not call the
         # obsolete /facts/file endpoint, which is the source of HTTP 400.
