@@ -153,7 +153,7 @@ fun SettingsAndUpdaterScreen(
     var batteryUnrestricted by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
     var allFilesAccessGranted by remember { mutableStateOf(isAllFilesAccessGranted(context)) }
     val overlayPrefs = remember(context) { context.getSharedPreferences("hyperbh_download_preferences", Context.MODE_PRIVATE) }
-    var floatingOverlayEnabled by remember { mutableStateOf(overlayPrefs.getBoolean("floating_overlay_enabled", true)) }
+    var floatingOverlayEnabled by remember { mutableStateOf(overlayPrefs.getBoolean("floating_overlay_enabled", false)) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
