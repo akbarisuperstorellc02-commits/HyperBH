@@ -1,6 +1,10 @@
 package com.hyperstream.downloadmanager.service
 
 import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
@@ -10,6 +14,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import com.hyperstream.downloadmanager.ui.MainActivity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -46,6 +51,7 @@ class HyperBHFloatingOverlayService : Service() {
             stopSelf()
             return
         }
+        ensureForegroundNotification()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         buildPanel()
         val repo = MdmRepository.forContext(this)
@@ -61,6 +67,17 @@ class HyperBHFloatingOverlayService : Service() {
                 render()
             }
         }
+    }
+
+    private fun ensureForegroundNotification() {
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(OVERLAY_CHANNEL_ID, "HyperBH floating controls", NotificationManager.IMPORTANCE_LOW))
+        }
+        val pendingIntent = PendingIntent.getActivity(this, 7102, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0))
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, OVERLAY_CHANNEL_ID) else Notification.Builder(this)
+        val notification = builder.setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("HyperBH floating controls").setContentText("Floating download controls are active").setContentIntent(pendingIntent).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build()
+        startForeground(OVERLAY_NOTIFICATION_ID, notification)
     }
 
     private fun buildPanel() {
@@ -217,6 +234,8 @@ class HyperBHFloatingOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val OVERLAY_CHANNEL_ID = "hyperbh_floating_controls"
+        private const val OVERLAY_NOTIFICATION_ID = 7102
         fun start(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || android.provider.Settings.canDrawOverlays(context)) {
                 context.startService(Intent(context, HyperBHFloatingOverlayService::class.java))
