@@ -671,7 +671,7 @@ private fun Aria2DownloadItemCard(item: Aria2DownloadUi, onDelete: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    "\${(item.progress * 100).toInt()}% • \${formatBytes(item.downloadedBytes)} / \${formatBytes(item.totalBytes)}",
+                    "${(item.progress * 100).toInt()}% • ${formatBytes(item.downloadedBytes)} / ${formatBytes(item.totalBytes)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
