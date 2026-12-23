@@ -13,14 +13,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.onDispose
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.hyperstream.downloadmanager.core.Aria2PackageUpdater
 import kotlinx.coroutines.launch
 
@@ -29,10 +34,21 @@ fun Aria2PackageReleaseCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by Aria2PackageUpdater.state.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val updateAvailable = Aria2PackageUpdater.isUpdateAvailable(state.latestVersion, state.currentVersion)
 
     LaunchedEffect(Unit) {
         Aria2PackageUpdater.checkForUpdate(context.applicationContext)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch { Aria2PackageUpdater.checkForUpdate(context.applicationContext) }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Card(modifier = modifier.fillMaxWidth()) {
