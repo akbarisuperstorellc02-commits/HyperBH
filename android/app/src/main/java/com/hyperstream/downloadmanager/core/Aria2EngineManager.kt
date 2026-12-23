@@ -227,11 +227,9 @@ object Aria2EngineManager {
     private suspend fun ensureStarted(context: Context?): RpcClient = withContext(Dispatchers.IO) {
         synchronized(processLock) {
             if (process?.isAlive != true) {
-                val app = context ?: throw IllegalStateException("aria2 runtime is not running")
+                val app = context ?: applicationContext ?: throw IllegalStateException("aria2 runtime is not running")
                 val binary = resolveExecutable(app)
                 val runtimeDir = File(app.noBackupFilesDir, "aria2-runtime").apply { mkdirs() }
-                val session = File(runtimeDir, "aria2.session")
-                if (!session.exists()) session.createNewFile()
                 val log = File(runtimeDir, "aria2.log")
                 val processOutput = File(runtimeDir, "process-output.log")
                 rpcPort = ServerSocket(0).use { it.localPort }
@@ -246,9 +244,6 @@ object Aria2EngineManager {
                     "--console-log-level=warn",
                     "--log=${log.absolutePath}",
                     "--continue=true",
-                    "--save-session=${session.absolutePath}",
-                    "--input-file=${session.absolutePath}",
-                    "--save-session-interval=30",
                     "--auto-file-renaming=true",
                     "--allow-overwrite=false",
                     "--check-certificate=true"
