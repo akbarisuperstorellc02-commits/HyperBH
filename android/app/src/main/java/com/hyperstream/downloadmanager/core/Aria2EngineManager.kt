@@ -270,13 +270,21 @@ object Aria2EngineManager {
         val target = File(root, "aria2c")
         if (target.exists() && target.length() > 1024L && target.canExecute()) return target
         val nativeDir = File(context.applicationInfo.nativeLibraryDir)
-        val source = listOf("libaria2c.zip.so", "libaria2c.so")
+        val source = listOf("libaria2c.so", "libaria2c.zip.so")
             .map { File(nativeDir, it) }
             .firstOrNull { it.isFile && it.length() > 1024L }
             ?: error("Bundled ARM64 aria2 runtime was not found in the application")
         val header = source.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
         if (String(header, Charsets.US_ASCII).startsWith("vers")) {
             error("The bundled aria2 runtime is a Git LFS pointer, not an executable")
+        }
+        if (header[0] == 0x7f.toByte() && header[1] == 'E'.code.toByte() &&
+            header[2] == 'L'.code.toByte() && header[3] == 'F'.code.toByte()
+        ) {
+            check(source.canExecute() || source.setExecutable(true, false)) {
+                "Android did not mark the bundled aria2 executable as runnable"
+            }
+            return source
         }
         if (header[0] == 'P'.code.toByte() && header[1] == 'K'.code.toByte()) {
             var extracted = false
@@ -292,12 +300,13 @@ object Aria2EngineManager {
                 }
             }
             check(extracted) { "aria2 package archive does not contain its executable" }
-        } else {
-            source.copyTo(target, overwrite = true)
+            check(target.setExecutable(true, false) || target.canExecute()) {
+                "Android refused executable permission for aria2"
+            }
+            check(target.length() > 1024L) { "aria2 executable is incomplete" }
+            return target
         }
-        check(target.setExecutable(true, false) || target.canExecute()) { "Android refused executable permission for aria2" }
-        check(target.length() > 1024L) { "aria2 executable is incomplete" }
-        return target
+        error("Bundled aria2 runtime has an unsupported file format")
     }
 
     private fun nameFromUrl(url: String): String {
