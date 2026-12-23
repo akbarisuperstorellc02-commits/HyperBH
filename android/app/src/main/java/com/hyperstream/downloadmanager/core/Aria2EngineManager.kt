@@ -89,10 +89,10 @@ object Aria2EngineManager {
                 val rpc = ensureStarted(context.applicationContext)
                 if (id in cancelledIds) return@launch
                 if (!outputDir.exists() && !outputDir.mkdirs()) {
-                    error("Cannot create download folder: \${outputDir.absolutePath}")
+                    error("Cannot create download folder: ${outputDir.absolutePath}")
                 }
                 if (!outputDir.isDirectory || !outputDir.canWrite()) {
-                    error("Download folder is not writable: \${outputDir.absolutePath}")
+                    error("Download folder is not writable: ${outputDir.absolutePath}")
                 }
                 val options = JSONObject().apply {
                     put("dir", outputDir.absolutePath)
@@ -240,14 +240,14 @@ object Aria2EngineManager {
                     binary.absolutePath,
                     "--enable-rpc=true",
                     "--rpc-listen-all=false",
-                    "--rpc-listen-port=\${rpcPort}",
-                    "--rpc-secret=\${rpcSecret}",
+                    "--rpc-listen-port=${rpcPort}",
+                    "--rpc-secret=${rpcSecret}",
                     "--rpc-max-request-size=2M",
                     "--console-log-level=warn",
-                    "--log=\${log.absolutePath}",
+                    "--log=${log.absolutePath}",
                     "--continue=true",
-                    "--save-session=\${session.absolutePath}",
-                    "--input-file=\${session.absolutePath}",
+                    "--save-session=${session.absolutePath}",
+                    "--input-file=${session.absolutePath}",
                     "--save-session-interval=30",
                     "--auto-file-renaming=true",
                     "--allow-overwrite=false",
