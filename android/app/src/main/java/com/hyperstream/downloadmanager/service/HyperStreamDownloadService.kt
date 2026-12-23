@@ -102,8 +102,8 @@ class HyperStreamDownloadService : Service() {
         val activeCount = activeDownloads.size + state.torrents.count { it.status == "Downloading" } + ariaActive.size
         val pausedOrFailedCount = pausedOrFailedDownloads.size + ariaPausedOrQueued.size
         val now = System.currentTimeMillis()
-        val primaryItem = activeDownloads.firstOrNull() ?: pausedOrFailedDownloads.firstOrNull()
-        val primaryAria = ariaActive.firstOrNull() ?: ariaPausedOrQueued.firstOrNull()
+        val primaryItem = activeDownloads.firstOrNull() ?: if (ariaActive.isEmpty()) pausedOrFailedDownloads.firstOrNull() else null
+        val primaryAria = ariaActive.firstOrNull() ?: if (activeDownloads.isEmpty()) ariaPausedOrQueued.firstOrNull() else null
         val totalSpeedBps = state.totalDownSpeedBps + ariaActive.sumOf { it.speedBytesPerSecond }
 
         if (hold) {
