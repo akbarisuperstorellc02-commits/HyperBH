@@ -11,6 +11,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import com.hyperstream.downloadmanager.core.Aria2EngineManager
 import com.hyperstream.downloadmanager.core.DownloadItemUi
 import com.hyperstream.downloadmanager.core.MdmRepository
 import com.hyperstream.downloadmanager.core.MdmUiState
@@ -40,6 +41,11 @@ class HyperStreamDownloadService : Service() {
         serviceScope.launch {
             repo.uiState.collectLatest { state ->
                 syncWithState(state)
+            }
+        }
+        serviceScope.launch {
+            Aria2EngineManager.downloads.collectLatest {
+                syncWithState(repo.uiState.value)
             }
         }
     }
@@ -86,14 +92,19 @@ class HyperStreamDownloadService : Service() {
     }
 
     fun syncWithState(state: MdmUiState) {
-        val hold = WakeLockCoordinator.shouldHoldLocks(state.downloads, state.torrents, state.queues)
+        val ariaItems = Aria2EngineManager.downloads.value
+        val ariaActive = ariaItems.filter { it.status == "Downloading" }
+        val ariaPausedOrQueued = ariaItems.filter { it.status in setOf("Paused", "Failed", "Queued") }
+        val hold = WakeLockCoordinator.shouldHoldLocks(state.downloads, state.torrents, state.queues) || ariaActive.isNotEmpty()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val activeDownloads = state.downloads.filter { it.status == "Downloading" || it.status == "Probing" }
         val pausedOrFailedDownloads = state.downloads.filter { it.status == "Paused" || it.status == "Failed" || it.status == "Queued" }
-        val activeCount = activeDownloads.size + state.torrents.count { it.status == "Downloading" }
-        val pausedOrFailedCount = pausedOrFailedDownloads.size
+        val activeCount = activeDownloads.size + state.torrents.count { it.status == "Downloading" } + ariaActive.size
+        val pausedOrFailedCount = pausedOrFailedDownloads.size + ariaPausedOrQueued.size
         val now = System.currentTimeMillis()
         val primaryItem = activeDownloads.firstOrNull() ?: pausedOrFailedDownloads.firstOrNull()
+        val primaryAria = ariaActive.firstOrNull() ?: ariaPausedOrQueued.firstOrNull()
+        val totalSpeedBps = state.totalDownSpeedBps + ariaActive.sumOf { it.speedBytesPerSecond }
 
         if (hold) {
             acquireLocks()
@@ -101,16 +112,17 @@ class HyperStreamDownloadService : Service() {
                 lastNotifyTimeMs = now
                 lastActiveCount = activeCount
                 lastPausedOrFailedCount = pausedOrFailedCount
-                val speedMb = String.format("%.2f MB/s", state.totalDownSpeedBps / (1024.0 * 1024.0))
-                val totalBytes = activeDownloads.sumOf { it.totalBytes }
-                val doneBytes = activeDownloads.sumOf { it.downloadedBytes }
+                val speedMb = String.format("%.2f MB/s", totalSpeedBps / (1024.0 * 1024.0))
+                val totalBytes = activeDownloads.sumOf { it.totalBytes } + ariaActive.sumOf { it.totalBytes }
+                val doneBytes = activeDownloads.sumOf { it.downloadedBytes } + ariaActive.sumOf { it.downloadedBytes }
                 val aggregatePct = if (totalBytes > 0L) {
                     ((doneBytes.toDouble() / totalBytes.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
                 } else {
                     0
                 }
-                val summaryTitle = if (activeDownloads.size == 1 && primaryItem != null) {
-                    "⬇ ${primaryItem.name} • $aggregatePct% ($speedMb)"
+                val activeTotal = activeDownloads.size + ariaActive.size
+                val summaryTitle = if (activeTotal == 1) {
+                    "⬇ ${primaryItem?.name ?: primaryAria?.name ?: "aria2"} • $aggregatePct% ($speedMb)"
                 } else {
                     "⬇ Downloading $activeCount files • $aggregatePct% ($speedMb)"
                 }
@@ -118,7 +130,7 @@ class HyperStreamDownloadService : Service() {
                     NOTIFICATION_ID,
                     buildSummaryNotification(
                         title = summaryTitle,
-                        text = "${state.activeThreadsTotal} active threads • Tap to open A2UI Notification Center",
+                        text = "${state.activeThreadsTotal} native threads • aria2 active: ${ariaActive.size}",
                         progressPct = aggregatePct,
                         hasActive = true,
                         primaryItem = primaryItem
@@ -131,22 +143,26 @@ class HyperStreamDownloadService : Service() {
             if (lastActiveCount != 0 || pausedOrFailedCount != lastPausedOrFailedCount) {
                 lastActiveCount = 0
                 lastPausedOrFailedCount = pausedOrFailedCount
-                val pausedPct = if (primaryItem != null && primaryItem.totalBytes > 0L) {
-                    ((primaryItem.downloadedBytes.toDouble() / primaryItem.totalBytes.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
-                } else {
-                    -1
+                val pausedPct = when {
+                    primaryItem != null && primaryItem.totalBytes > 0L ->
+                        ((primaryItem.downloadedBytes.toDouble() / primaryItem.totalBytes.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+                    primaryAria != null && primaryAria.totalBytes > 0L ->
+                        ((primaryAria.downloadedBytes.toDouble() / primaryAria.totalBytes.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+                    else -> -1
                 }
-                val summaryTitle = if (primaryItem != null) {
-                    "⏸ ${primaryItem.name} (${if (pausedPct >= 0) "$pausedPct% • " else ""}${primaryItem.status})"
-                } else {
-                    "HyperBH 128-Thread Engine Ready"
+                val summaryTitle = when {
+                    primaryItem != null -> "⏸ ${primaryItem.name} (${if (pausedPct >= 0) "$pausedPct% • " else ""}${primaryItem.status})"
+                    primaryAria != null -> "⏸ aria2 • ${primaryAria.name} (${if (pausedPct >= 0) "$pausedPct% • " else ""}${primaryAria.status})"
+                    else -> "HyperBH 128-Thread Engine Ready"
                 }
-                val summarySub = if (primaryItem != null) {
-                    val doneMb = String.format("%.1f MB", primaryItem.downloadedBytes / (1024.0 * 1024.0))
-                    val totMb = String.format("%.1f MB", primaryItem.totalBytes / (1024.0 * 1024.0))
-                    "$doneMb / $totMb • Tap Resume or open A2UI Notification Center"
-                } else {
-                    "${state.downloads.count { it.status == "Completed" }} completed • Tap to view Notification Center"
+                val summarySub = when {
+                    primaryItem != null -> {
+                        val doneMb = String.format("%.1f MB", primaryItem.downloadedBytes / (1024.0 * 1024.0))
+                        val totMb = String.format("%.1f MB", primaryItem.totalBytes / (1024.0 * 1024.0))
+                        "$doneMb / $totMb • Tap Resume or open A2UI Notification Center"
+                    }
+                    primaryAria != null -> "${primaryAria.downloadedBytes / (1024 * 1024)} MB downloaded • aria2 paused/queued"
+                    else -> "${state.downloads.count { it.status == "Completed" } + ariaItems.count { it.status == "Completed" }} completed • Tap to view Notification Center"
                 }
                 nm.notify(
                     NOTIFICATION_ID,
