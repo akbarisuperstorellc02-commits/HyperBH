@@ -75,6 +75,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.hyperstream.downloadmanager.a2ui.A2uiSurfaceRenderer
 import com.hyperstream.downloadmanager.a2ui.HyperStreamA2uiCatalog
 import com.hyperstream.downloadmanager.browser.LinkParser
+import com.hyperstream.downloadmanager.core.Aria2DownloadUi
+import com.hyperstream.downloadmanager.core.Aria2EngineManager
 import com.hyperstream.downloadmanager.core.DownloadItemUi
 import com.hyperstream.downloadmanager.core.MdmUiState
 import com.hyperstream.downloadmanager.core.YtDlpDownloadUi
@@ -103,10 +105,13 @@ fun DownloadsScreen(
 ) {
     val context = LocalContext.current
     val ytDlpDownloads by YtDlpEngineManager.downloads.collectAsState()
+    val aria2Downloads by Aria2EngineManager.downloads.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     var showFallbackAddSheet by remember { mutableStateOf(false) }
     var itemPendingDelete by remember { mutableStateOf<DownloadItemUi?>(null) }
     var ytDlpItemPendingDelete by remember { mutableStateOf<YtDlpDownloadUi?>(null) }
+    var aria2ItemPendingDelete by remember { mutableStateOf<Aria2DownloadUi?>(null) }
+    var alsoDeleteAria2File by remember { mutableStateOf(true) }
     var alsoDeleteYtDlpFile by remember { mutableStateOf(true) }
     var alsoDeleteFromStorage by remember { mutableStateOf(true) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
@@ -233,6 +238,37 @@ fun DownloadsScreen(
         )
     }
 
+    aria2ItemPendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { aria2ItemPendingDelete = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(localize("Delete Download?"), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(localize("Remove this aria2 item from the download list?"))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { alsoDeleteAria2File = !alsoDeleteAria2File }
+                    ) {
+                        Checkbox(checked = alsoDeleteAria2File, onCheckedChange = { alsoDeleteAria2File = it })
+                        Text(localize("Also delete downloaded file from storage"))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    Aria2EngineManager.removeFromList(target.id, alsoDeleteAria2File)
+                    aria2ItemPendingDelete = null
+                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(localize("Delete"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { aria2ItemPendingDelete = null }) { Text(localize("Cancel")) }
+            }
+        )
+    }
+
     val activeDownloads = remember(state.downloads) {
         state.downloads.filter { it.status == "Downloading" || it.status == "Probing" }
     }
@@ -329,7 +365,8 @@ fun DownloadsScreen(
                         "ar" -> "محرك HyperBH الأساسي"
                         else -> "HyperBH engine"
                     },
-                    "ytdlp" to "yt-dlp"
+                    "ytdlp" to "yt-dlp",
+                    "aria2" to "aria2"
                 ).forEach { (engine, label) ->
                     Surface(
                         shape = RoundedCornerShape(999.dp),
@@ -353,18 +390,26 @@ fun DownloadsScreen(
             }
             Text(
                 text = when (state.settings.localeCode) {
-                    "fa-AF", "fa" -> if (selectedDownloadEngine == "ytdlp")
-                        "دانلود بعدی با yt-dlp و در صف جداگانه انجام می‌شود؛ موتور اصلی تغییر نمی‌کند."
-                    else "دانلود بعدی با موتور اصلی HyperBH انجام می‌شود."
-                    "ps" -> if (selectedDownloadEngine == "ytdlp")
-                        "راتلونکی ډاونلوډ د yt-dlp په جلا کتار کې کېږي؛ اصلي انجن نه بدلېږي."
-                    else "راتلونکی ډاونلوډ د HyperBH له اصلي انجن سره کېږي."
-                    "ar" -> if (selectedDownloadEngine == "ytdlp")
-                        "سيتم التنزيل التالي عبر yt-dlp في قائمة منفصلة؛ لن يتغير المحرك الأساسي."
-                    else "سيتم التنزيل التالي عبر محرك HyperBH الأساسي."
-                    else -> if (selectedDownloadEngine == "ytdlp")
-                        "The next download uses the separate yt-dlp queue. The main engine is unchanged."
-                    else "The next download uses the original HyperBH engine."
+                    "fa-AF", "fa" -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "دانلود بعدی با yt-dlp در صف جداگانه انجام می‌شود؛ موتور اصلی تغییر نمی‌کند."
+                        "aria2" -> "دانلود بعدی با aria2 در صف مستقل انجام می‌شود؛ دو موتور دیگر تغییر نمی‌کنند."
+                        else -> "دانلود بعدی با موتور اصلی HyperBH انجام می‌شود."
+                    }
+                    "ps" -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "راتلونکی ډاونلوډ د yt-dlp په جلا کتار کې کېږي؛ اصلي انجن نه بدلېږي."
+                        "aria2" -> "راتلونکی ډاونلوډ د aria2 په خپلواک کتار کې کېږي؛ نور انجنونه نه بدلېږي."
+                        else -> "راتلونکی ډاونلوډ د HyperBH له اصلي انجن سره کېږي."
+                    }
+                    "ar" -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "سيتم التنزيل التالي عبر yt-dlp في قائمة منفصلة؛ لن يتغير المحرك الأساسي."
+                        "aria2" -> "سيتم التنزيل التالي عبر aria2 في قائمة مستقلة؛ لن تتغير المحركات الأخرى."
+                        else -> "سيتم التنزيل التالي عبر محرك HyperBH الأساسي."
+                    }
+                    else -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "The next download uses the separate yt-dlp queue. The main engine is unchanged."
+                        "aria2" -> "The next download uses the independent aria2 queue. The other engines remain unchanged."
+                        else -> "The next download uses the original HyperBH engine."
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -534,6 +579,23 @@ fun DownloadsScreen(
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (aria2Downloads.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "aria2 engine",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    items(aria2Downloads, key = { "aria2-${it.id}" }) { ariaItem ->
+                        Aria2DownloadItemCard(
+                            item = ariaItem,
+                            onDelete = { aria2ItemPendingDelete = ariaItem }
+                        )
+                    }
+                }
+
                 if (ytDlpDownloads.isNotEmpty()) {
                     item {
                         Text(
@@ -561,6 +623,64 @@ fun DownloadsScreen(
                         onOpenFile = { FileOpener.openFile(context, item) }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Aria2DownloadItemCard(item: Aria2DownloadUi, onDelete: () -> Unit) {
+    val terminal = item.status in setOf("Completed", "Failed", "Cancelled")
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("aria2", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.status, style = MaterialTheme.typography.labelMedium)
+                    if (terminal) {
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove aria2 download")
+                        }
+                    } else {
+                        IconButton(onClick = { Aria2EngineManager.togglePauseResume(item.id) }) {
+                            Icon(
+                                imageVector = if (item.status == "Paused") Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (item.status == "Paused") "Resume aria2" else "Pause aria2"
+                            )
+                        }
+                        IconButton(onClick = { Aria2EngineManager.cancel(item.id) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Stop aria2")
+                        }
+                    }
+                }
+            }
+            Text(item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (item.totalBytes > 0L) {
+                LinearProgressIndicator(
+                    progress = { item.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "\${(item.progress * 100).toInt()}% • \${formatBytes(item.downloadedBytes)} / \${formatBytes(item.totalBytes)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (item.status == "Downloading") {
+                Text(formatSpeed(item.speedBytesPerSecond), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            item.errorMessage?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3)
             }
         }
     }
