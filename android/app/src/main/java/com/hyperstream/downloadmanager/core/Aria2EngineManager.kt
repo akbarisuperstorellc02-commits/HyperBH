@@ -14,6 +14,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.KeyStore
+import java.security.cert.X509Certificate
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import java.net.HttpURLConnection
 import java.net.ServerSocket
 import java.net.URL
@@ -267,8 +271,10 @@ object Aria2EngineManager {
                 val processOutput = File(runtimeDir, "process-output.log")
                 rpcPort = ServerSocket(0).use { it.localPort }
                 rpcSecret = UUID.randomUUID().toString().replace("-", "")
+                val caBundle = prepareAndroidCaBundle(runtimeDir)
                 val command = arrayListOf(
                     binary.absolutePath,
+                    "--ca-certificate=${caBundle.absolutePath}",
                     "--enable-rpc=true",
                     "--rpc-listen-all=false",
                     "--rpc-listen-port=${rpcPort}",
@@ -285,6 +291,7 @@ object Aria2EngineManager {
                     .redirectErrorStream(true)
                     .redirectOutput(processOutput)
                 processBuilder.environment()["HOME"] = runtimeDir.absolutePath
+                processBuilder.environment()["SSL_CERT_FILE"] = caBundle.absolutePath
                 val androidCaDirectory = listOf(
                     "/apex/com.android.conscrypt/cacerts",
                     "/system/etc/security/cacerts"
@@ -307,6 +314,37 @@ object Aria2EngineManager {
         }
         check(ready) { "aria2 JSON-RPC did not become ready" }
         client
+    }
+
+    /**
+     * Exports Android's active system trust store as a PEM bundle for the
+     * separately packaged OpenSSL/aria2 runtime.
+     */
+    private fun prepareAndroidCaBundle(runtimeDir: File): File {
+        val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        factory.init(null as KeyStore?)
+        val certificates = factory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .flatMap { it.acceptedIssuers.asList() }
+            .distinctBy { cert -> cert.subjectX500Principal.name + ":" + cert.serialNumber }
+
+        check(certificates.isNotEmpty()) {
+            "Android system trusted CA certificates are unavailable."
+        }
+
+        val bundle = File(runtimeDir, "android-system-ca-bundle.pem")
+        bundle.bufferedWriter(Charsets.US_ASCII).use { writer ->
+            certificates.forEach { certificate: X509Certificate ->
+                val encoded = android.util.Base64.encodeToString(
+                    certificate.encoded,
+                    android.util.Base64.NO_WRAP
+                )
+                writer.append("-----BEGIN CERTIFICATE-----\n")
+                encoded.chunked(64).forEach { line -> writer.append(line).append('\n') }
+                writer.append("-----END CERTIFICATE-----\n")
+            }
+        }
+        return bundle
     }
 
     private fun resolveExecutable(context: Context): File {
