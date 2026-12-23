@@ -542,7 +542,7 @@ fun DownloadsScreen(
         }
 
         // Download List
-        if (filteredDownloads.isEmpty() && ytDlpDownloads.isEmpty()) {
+        if (filteredDownloads.isEmpty() && ytDlpDownloads.isEmpty() && aria2Downloads.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
