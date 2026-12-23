@@ -49,6 +49,22 @@ jobs:
         run: |
           gradle -p android :app:testDebugUnitTest :app:assembleRelease
 
+      - name: Verify packaged ARM64 aria2 runtime
+        run: |
+          APK_FILE=$(find android/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          test -n "$APK_FILE"
+          unzip -p "$APK_FILE" lib/arm64-v8a/libaria2c.so > /tmp/hyperbh-aria2c
+          test "$(wc -c < /tmp/hyperbh-aria2c)" -gt 1024
+          MAGIC=$(od -An -tx1 -N4 /tmp/hyperbh-aria2c | tr -d ' \n')
+          if [ "$MAGIC" = "7f454c46" ]; then
+            readelf -h /tmp/hyperbh-aria2c | grep -q 'Machine:.*AArch64'
+          elif [ "$MAGIC" = "504b0304" ]; then
+            unzip -l /tmp/hyperbh-aria2c | grep -q 'aria2c'
+          else
+            echo "Unexpected aria2 runtime format: $MAGIC"
+            exit 1
+          fi
+
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
