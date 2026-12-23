@@ -49,21 +49,19 @@ jobs:
         run: |
           gradle -p android :app:testDebugUnitTest :app:assembleRelease
 
-      - name: Verify packaged ARM64 aria2 runtime
+      - name: Verify official ARM64 aria2 helper package
         run: |
-          APK_FILE=$(find android/app/build/outputs/apk/release -name '*.apk' | head -n 1)
-          test -n "$APK_FILE"
-          unzip -p "$APK_FILE" lib/arm64-v8a/libaria2c.so > /tmp/hyperbh-aria2c
-          test "$(wc -c < /tmp/hyperbh-aria2c)" -gt 1024
-          MAGIC=$(od -An -tx1 -N4 /tmp/hyperbh-aria2c | tr -d ' \n')
-          if [ "$MAGIC" = "7f454c46" ]; then
-            readelf -h /tmp/hyperbh-aria2c | grep -q 'Machine:.*AArch64'
-          elif [ "$MAGIC" = "504b0304" ]; then
-            unzip -l /tmp/hyperbh-aria2c | grep -q 'aria2c'
-          else
-            echo "Unexpected aria2 runtime format: $MAGIC"
-            exit 1
-          fi
+          RELEASES=/tmp/aria2-releases.json
+          curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: HyperBH-CI" \
+            https://api.github.com/repos/deniscerri/ytdlnis-packages/releases?per_page=100 -o "$RELEASES"
+          ASSET=$(jq -cer '[.[] | select(.draft == false and .prerelease == false and (.tag_name | startswith("aria2c-")))] | .[0].assets[] | select(.name == "app-aria2c-arm64-v8a-release.apk")' "$RELEASES")
+          URL=$(printf '%s' "$ASSET" | jq -r '.browser_download_url')
+          DIGEST=$(printf '%s' "$ASSET" | jq -r '.digest')
+          test -n "$URL"
+          case "$DIGEST" in sha256:*) ;; *) echo "Missing SHA-256 release digest"; exit 1 ;; esac
+          curl -fL --retry 3 "$URL" -o /tmp/aria2-helper.apk
+          echo "${DIGEST#sha256:}  /tmp/aria2-helper.apk" | sha256sum -c -
+          unzip -l /tmp/aria2-helper.apk | grep -q 'lib/arm64-v8a/libaria2c.so'
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
