@@ -142,6 +142,10 @@ object Aria2PackageUpdater {
                     error("نسخه داخل APK با نسخه منتشرشده مطابقت ندارد.")
                 }
 
+                // No active aria2 transfers are allowed during updates. Stop the idle
+                // process so the next start loads the newly installed native library.
+                Aria2EngineManager.stopRuntimeForUpdate()
+
                 if (apk.exists()) apk.delete()
                 if (!partial.renameTo(apk)) error("ذخیره فایل نصب aria2 ناموفق بود.")
 
