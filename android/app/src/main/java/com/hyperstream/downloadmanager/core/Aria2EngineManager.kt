@@ -14,14 +14,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.ServerSocket
 import java.net.URL
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import java.util.zip.ZipInputStream
 
 data class Aria2DownloadUi(
     val id: Long,
@@ -57,6 +55,15 @@ object Aria2EngineManager {
     @Volatile private var rpcPort: Int = 0
     @Volatile private var rpcSecret: String = ""
     private val processLock = Any()
+    private const val HELPER_PACKAGE = "com.deniscerri.ytdl.aria2c"
+
+    fun hasActiveDownloads(): Boolean = mutableDownloads.value.any {
+        it.status in setOf("Queued", "Starting aria2", "Downloading", "Paused")
+    }
+
+    fun isHelperInstalled(context: Context): Boolean = runCatching {
+        context.packageManager.getPackageInfo(HELPER_PACKAGE, 0)
+    }.isSuccess
 
     fun enqueue(
         context: Context,
@@ -286,46 +293,25 @@ object Aria2EngineManager {
     }
 
     private fun resolveExecutable(context: Context): File {
-        val root = File(context.noBackupFilesDir, "aria2-runtime").apply { mkdirs() }
-        val target = File(root, "aria2c")
-        val nativeDir = File(context.applicationInfo.nativeLibraryDir)
-        val source = listOf("libaria2c.so", "libaria2c.zip.so")
-            .map { File(nativeDir, it) }
-            .firstOrNull { it.isFile && it.length() > 1024L }
-            ?: error("Bundled ARM64 aria2 runtime was not found in the application")
-        val header = source.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
-        if (String(header, Charsets.US_ASCII).startsWith("vers")) {
-            error("The bundled aria2 runtime is a Git LFS pointer, not an executable")
+        val helperInfo = try {
+            context.packageManager.getApplicationInfo(HELPER_PACKAGE, 0)
+        } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+            error("بسته مستقل aria2 نصب نیست. از بخش به‌روزرسانی موتور aria2 آن را نصب کنید.")
         }
-        if (header[0] == 0x7f.toByte() && header[1] == 'E'.code.toByte() &&
-            header[2] == 'L'.code.toByte() && header[3] == 'F'.code.toByte()
+        val nativeDir = File(helperInfo.nativeLibraryDir)
+        val launcher = File(nativeDir, "libaria2c.so")
+        check(launcher.isFile && launcher.length() > 1024L) {
+            "فایل اجرایی aria2 در بسته کمکی پیدا نشد: ${launcher.absolutePath}"
+        }
+        val magic = launcher.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
+        check(
+            magic[0] == 0x7f.toByte() && magic[1] == 'E'.code.toByte() &&
+                magic[2] == 'L'.code.toByte() && magic[3] == 'F'.code.toByte()
         ) {
-            check(source.canExecute() || source.setExecutable(true, false)) {
-                "Android did not mark the bundled aria2 executable as runnable"
-            }
-            return source
+            "فایل اجرایی بسته کمکی aria2 معتبر نیست."
         }
-        if (header[0] == 'P'.code.toByte() && header[1] == 'K'.code.toByte()) {
-            var extracted = false
-            ZipInputStream(source.inputStream()).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    val baseName = entry.name.substringAfterLast('/')
-                    if (!entry.isDirectory && (baseName == "aria2c" || baseName == "libaria2c.so")) {
-                        FileOutputStream(target).use { out -> zip.copyTo(out) }
-                        extracted = true
-                        break
-                    }
-                }
-            }
-            check(extracted) { "aria2 package archive does not contain its executable" }
-            check(target.setExecutable(true, false) || target.canExecute()) {
-                "Android refused executable permission for aria2"
-            }
-            check(target.length() > 1024L) { "aria2 executable is incomplete" }
-            return target
-        }
-        error("Bundled aria2 runtime has an unsupported file format")
+        check(launcher.canExecute()) { "مجوز اجرای موتور aria2 از بسته کمکی در دسترس نیست." }
+        return launcher
     }
 
     private fun nameFromUrl(url: String): String {
