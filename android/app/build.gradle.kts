@@ -116,15 +116,7 @@ dependencies {
     // The yt-dlp Python wheel itself is independently updateable from inside HyperBH.
     implementation("dev.ffmpegkit-maintained:yt-dlp-android:2.0.2")
 
-    // Independent Android ARM64 aria2 executable package (GPL-3.0).
-    implementation("io.github.deniscerri:ytdlnis_packages.aria2c:3.1.0") {
-        // This AAR contributes only the packaged native aria2 executable. Its
-        // published UI/Kotlin transitive dependencies are not used by HyperBH.
-        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
-        exclude(group = "androidx.core", module = "core-ktx")
-        exclude(group = "androidx.appcompat", module = "appcompat")
-        exclude(group = "com.google.android.material", module = "material")
-    }
+    // aria2 is delivered as an independently updateable helper APK.
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
