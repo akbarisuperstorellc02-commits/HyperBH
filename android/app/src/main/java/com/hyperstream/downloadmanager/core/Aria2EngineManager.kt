@@ -257,7 +257,18 @@ object Aria2EngineManager {
                     "--allow-overwrite=false",
                     "--check-certificate=true"
                 )
-                process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(processOutput).start()
+                val processBuilder = ProcessBuilder(command)
+                    .redirectErrorStream(true)
+                    .redirectOutput(processOutput)
+                processBuilder.environment()["HOME"] = runtimeDir.absolutePath
+                val androidCaDirectory = listOf(
+                    "/apex/com.android.conscrypt/cacerts",
+                    "/system/etc/security/cacerts"
+                ).map(::File).firstOrNull { it.isDirectory }
+                if (androidCaDirectory != null) {
+                    processBuilder.environment()["SSL_CERT_DIR"] = androidCaDirectory.absolutePath
+                }
+                process = processBuilder.start()
             }
         }
         val client = RpcClient(rpcPort)
