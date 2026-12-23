@@ -101,6 +101,7 @@ fun NewDownloadSheet(
     onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?, destinationDir: String?) -> Unit)? = null,
     onOpenFormatPicker: ((url: String) -> Unit)? = null,
     onStartYtDlpDownload: ((url: String, category: String, formatId: String, fragmentConcurrency: Int, destinationDir: String?) -> Unit)? = null,
+    onStartAria2Download: ((url: String, fileName: String?, category: String, connections: Int, destinationDir: String?) -> Unit)? = null,
     initialEngine: String = "native",
     onEngineSelected: ((String) -> Unit)? = null
 ) {
@@ -355,7 +356,7 @@ fun NewDownloadSheet(
             }
 
             // Engine selection is isolated: yt-dlp never replaces the native downloader.
-            if (onStartYtDlpDownload != null) {
+            if (onStartYtDlpDownload != null || onStartAria2Download != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(localize("Download engine"), fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -369,6 +370,13 @@ fun NewDownloadSheet(
                             onClick = { selectedEngine = "ytdlp"; onEngineSelected?.invoke("ytdlp") },
                             label = { Text("yt-dlp") }
                         )
+                        if (onStartAria2Download != null) {
+                            FilterChip(
+                                selected = selectedEngine == "aria2",
+                                onClick = { selectedEngine = "aria2"; onEngineSelected?.invoke("aria2") },
+                                label = { Text("aria2") }
+                            )
+                        }
                     }
                     if (selectedEngine == "ytdlp") {
                         if (formatsLoading) {
@@ -541,7 +549,7 @@ fun NewDownloadSheet(
             // Connections segmented selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = localize(if (selectedEngine == "ytdlp") "Parallel fragments (yt-dlp)" else "Connections"),
+                    text = localize(when (selectedEngine) { "ytdlp" -> "Parallel fragments (yt-dlp)"; "aria2" -> "Connections (aria2)"; else -> "Connections" }),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -702,7 +710,9 @@ fun NewDownloadSheet(
                         val finalName = initialRequest?.fileName?.takeIf { it.isNotBlank() }
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
-                            if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
+                            if (selectedEngine == "aria2" && onStartAria2Download != null) {
+                                onStartAria2Download(finalUrl, finalName, activeCategory, selectedConnections.coerceIn(1, 16), selectedDestination)
+                            } else if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
                                 onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat, selectedConnections.coerceIn(1, 128), selectedDestination)
                             } else if (onStartDownloadWithHeaders != null) {
                                 onStartDownloadWithHeaders(
@@ -736,7 +746,8 @@ fun NewDownloadSheet(
                     },
                     enabled = validTarget != null && !isProbing &&
                         (!requiresYtDlp || (selectedEngine == "ytdlp" && onStartYtDlpDownload != null)) &&
-                        (selectedEngine != "ytdlp" || onStartYtDlpDownload != null),
+                        (selectedEngine != "ytdlp" || onStartYtDlpDownload != null) &&
+                        (selectedEngine != "aria2" || onStartAria2Download != null),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1.3f)
