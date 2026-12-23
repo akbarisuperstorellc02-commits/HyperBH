@@ -1974,8 +1974,12 @@ async fn run_fresh(
     // Whichever connection it came through, the browser-like one too (#954); the look's answer,
     // kept, was told as it came.
     shared.seen.get_or_init(Default::default).answered(&head);
-    // One connection, as a browser downloads: the site let this one through.
-    if browser.is_some() {
+    // A browser-like connection was needed to pass the site's bot check. Keep it
+    // single-connection unless the first answer itself proves byte ranges (206):
+    // Accept-Ranges on a 200 is only an advertisement, not proof that parallel
+    // requests will be honored. Browser::get already sends identity-encoded ranges,
+    // and segmented() falls back to one stream if a later range is refused.
+    if browser.is_some() && head.status != StatusCode::PARTIAL_CONTENT {
         opts.max_connections = 1;
     }
     // The service's own cap on connections to its link (Real-Debrid's "chunks").
