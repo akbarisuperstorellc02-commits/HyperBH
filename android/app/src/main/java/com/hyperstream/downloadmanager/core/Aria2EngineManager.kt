@@ -130,7 +130,14 @@ object Aria2EngineManager {
                 update(id) { it.copy(gid = gid, status = "Downloading") }
                 poll(id, gid, rpc)
             } catch (error: Exception) {
-                update(id) { it.copy(status = "Failed", speedBytesPerSecond = 0L, errorMessage = error.message ?: "aria2 error") }
+                val wasCancelled = id in cancelledIds
+                update(id) {
+                    it.copy(
+                        status = if (wasCancelled) "Cancelled" else "Failed",
+                        speedBytesPerSecond = 0L,
+                        errorMessage = if (wasCancelled) null else error.message ?: "aria2 error"
+                    )
+                }
             }
         }
         return id
@@ -178,12 +185,14 @@ object Aria2EngineManager {
         if (item.status !in setOf("Completed", "Failed", "Cancelled")) return
         if (deleteFile) runCatching { File(item.savePath).delete() }
         activeGids.remove(id)
+        cancelledIds.remove(id)
         mutableDownloads.update { list -> list.filterNot { it.id == id } }
     }
 
     private suspend fun poll(id: Long, gid: String, rpc: RpcClient) {
-        while (true) {
+        while (id !in cancelledIds) {
             delay(900)
+            if (id in cancelledIds) break
             val result = rpc.call(
                 "aria2.tellStatus",
                 JSONArray().put("token:$rpcSecret").put(gid).put(
