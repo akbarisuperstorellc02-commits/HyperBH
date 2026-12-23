@@ -651,11 +651,13 @@ private fun Aria2DownloadItemCard(item: Aria2DownloadUi, onDelete: () -> Unit) {
                             Icon(Icons.Default.Delete, contentDescription = "Remove aria2 download")
                         }
                     } else {
-                        IconButton(onClick = { Aria2EngineManager.togglePauseResume(item.id) }) {
-                            Icon(
-                                imageVector = if (item.status == "Paused") Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = if (item.status == "Paused") "Resume aria2" else "Pause aria2"
-                            )
+                        if (item.gid.isNotBlank()) {
+                            IconButton(onClick = { Aria2EngineManager.togglePauseResume(item.id) }) {
+                                Icon(
+                                    imageVector = if (item.status == "Paused") Icons.Default.PlayArrow else Icons.Default.Pause,
+                                    contentDescription = if (item.status == "Paused") "Resume aria2" else "Pause aria2"
+                                )
+                            }
                         }
                         IconButton(onClick = { Aria2EngineManager.cancel(item.id) }) {
                             Icon(Icons.Default.Close, contentDescription = "Stop aria2")
