@@ -504,6 +504,11 @@ fun SettingsAndUpdaterScreen(
             YtDlpReleaseCard()
         }
 
+        // aria2 is installed and updated as a separate helper package.
+        item {
+            Aria2PackageReleaseCard()
+        }
+
         // 2. App information and direct developer contact.
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
