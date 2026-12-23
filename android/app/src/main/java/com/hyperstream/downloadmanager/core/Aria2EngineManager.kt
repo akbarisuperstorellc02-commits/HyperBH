@@ -48,6 +48,8 @@ object Aria2EngineManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ids = AtomicLong(System.currentTimeMillis())
     private val activeGids = ConcurrentHashMap<Long, String>()
+    private val cancelledIds = ConcurrentHashMap.newKeySet<Long>()
+    @Volatile private var applicationContext: Context? = null
     private val mutableDownloads = MutableStateFlow<List<Aria2DownloadUi>>(emptyList())
     val downloads = mutableDownloads.asStateFlow()
 
@@ -68,6 +70,7 @@ object Aria2EngineManager {
         referer: String? = null,
         cookie: String? = null
     ): Long {
+        applicationContext = context.applicationContext
         val id = ids.incrementAndGet()
         val safeCategory = category.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().ifBlank { "General" }
         val root = File(baseDirectory.ifBlank {
@@ -84,6 +87,7 @@ object Aria2EngineManager {
             update(id) { it.copy(status = "Starting aria2") }
             try {
                 val rpc = ensureStarted(context.applicationContext)
+                if (id in cancelledIds) return@launch
                 if (!outputDir.exists() && !outputDir.mkdirs()) {
                     error("Cannot create download folder: \${outputDir.absolutePath}")
                 }
@@ -118,6 +122,11 @@ object Aria2EngineManager {
                 val gid = result.optString("result")
                 require(gid.isNotBlank()) { "aria2 did not return a download ID" }
                 activeGids[id] = gid
+                if (id in cancelledIds) {
+                    rpc.call("aria2.forceRemove", JSONArray().put("token:$rpcSecret").put(gid))
+                    activeGids.remove(id)
+                    return@launch
+                }
                 update(id) { it.copy(gid = gid, status = "Downloading") }
                 poll(id, gid, rpc)
             } catch (error: Exception) {
@@ -147,7 +156,9 @@ object Aria2EngineManager {
 
     fun cancel(id: Long, deleteFile: Boolean = false) {
         val item = mutableDownloads.value.firstOrNull { it.id == id } ?: return
+        cancelledIds.add(id)
         val gid = activeGids[id] ?: item.gid
+        update(id) { it.copy(status = "Cancelled", speedBytesPerSecond = 0L) }
         scope.launch {
             if (gid.isNotBlank()) {
                 runCatching {
@@ -220,7 +231,9 @@ object Aria2EngineManager {
                 val binary = resolveExecutable(app)
                 val runtimeDir = File(app.noBackupFilesDir, "aria2-runtime").apply { mkdirs() }
                 val session = File(runtimeDir, "aria2.session")
+                if (!session.exists()) session.createNewFile()
                 val log = File(runtimeDir, "aria2.log")
+                val processOutput = File(runtimeDir, "process-output.log")
                 rpcPort = ServerSocket(0).use { it.localPort }
                 rpcSecret = UUID.randomUUID().toString().replace("-", "")
                 val command = arrayListOf(
@@ -240,16 +253,16 @@ object Aria2EngineManager {
                     "--allow-overwrite=false",
                     "--check-certificate=true"
                 )
-                process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start()
+                process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(processOutput).start()
             }
         }
         val client = RpcClient(rpcPort)
         var ready = false
-        repeat(35) {
+        for (attempt in 0 until 35) {
             if (process?.isAlive != true) error("aria2 process stopped. See aria2 log.")
             if (runCatching { client.call("aria2.getVersion", JSONArray().put("token:$rpcSecret")) }.isSuccess) {
                 ready = true
-                return@repeat
+                break
             }
             delay(200)
         }
