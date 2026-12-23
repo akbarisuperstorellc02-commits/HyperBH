@@ -268,7 +268,6 @@ object Aria2EngineManager {
     private fun resolveExecutable(context: Context): File {
         val root = File(context.noBackupFilesDir, "aria2-runtime").apply { mkdirs() }
         val target = File(root, "aria2c")
-        if (target.exists() && target.length() > 1024L && target.canExecute()) return target
         val nativeDir = File(context.applicationInfo.nativeLibraryDir)
         val source = listOf("libaria2c.so", "libaria2c.zip.so")
             .map { File(nativeDir, it) }
