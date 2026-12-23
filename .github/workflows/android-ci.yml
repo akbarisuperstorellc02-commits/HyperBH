@@ -55,6 +55,17 @@ jobs:
           grep -q 'getApplicationInfo(HELPER_PACKAGE' android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2EngineManager.kt
           ! grep -q 'ytdlnis_packages.aria2c' android/app/build.gradle.kts
 
+      - name: Verify aria2 Android CA trust configuration
+        run: |
+          MANAGER=android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2EngineManager.kt
+          grep -q 'prepareAndroidCaBundle(runtimeDir)' "$MANAGER"
+          grep -q -- '--ca-certificate=' "$MANAGER"
+          grep -q 'SSL_CERT_FILE' "$MANAGER"
+          grep -q 'TrustManagerFactory.getDefaultAlgorithm()' "$MANAGER"
+          grep -q 'put("check-certificate", "true")' "$MANAGER"
+          grep -q '"--check-certificate=true"' "$MANAGER"
+          ! grep -Eq 'check-certificate=false|--check-certificate=false' "$MANAGER"
+
       - name: Verify official ARM64 aria2 helper package
         run: |
           RELEASES=/tmp/aria2-releases.json
