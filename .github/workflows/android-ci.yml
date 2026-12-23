@@ -49,6 +49,12 @@ jobs:
         run: |
           gradle -p android :app:testDebugUnitTest :app:assembleRelease
 
+      - name: Verify aria2 helper integration wiring
+        run: |
+          grep -q 'com.deniscerri.ytdl.aria2c' android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2PackageUpdater.kt
+          grep -q 'getApplicationInfo(HELPER_PACKAGE' android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2EngineManager.kt
+          ! grep -q 'ytdlnis_packages.aria2c' android/app/build.gradle.kts
+
       - name: Verify official ARM64 aria2 helper package
         run: |
           RELEASES=/tmp/aria2-releases.json
