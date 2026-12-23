@@ -116,6 +116,9 @@ dependencies {
     // The yt-dlp Python wheel itself is independently updateable from inside HyperBH.
     implementation("dev.ffmpegkit-maintained:yt-dlp-android:2.0.2")
 
+    // Independent Android ARM64 aria2 executable package (GPL-3.0).
+    implementation("io.github.deniscerri:ytdlnis_packages.aria2c:3.1.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
