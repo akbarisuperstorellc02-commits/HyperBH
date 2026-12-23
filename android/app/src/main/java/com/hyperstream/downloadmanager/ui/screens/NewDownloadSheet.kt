@@ -152,9 +152,9 @@ fun NewDownloadSheet(
     var formatsError by remember { mutableStateOf<String?>(null) }
     var formatLookupAttempt by remember { mutableIntStateOf(0) }
     var formatMenuExpanded by remember { mutableStateOf(false) }
-    val connectionChoices = listOf(16, 32, 64, 128)
-    var selectedConnections by remember {
-        mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 128)
+    val connectionChoices = if (selectedEngine == "aria2") listOf(1, 4, 8, 16) else listOf(16, 32, 64, 128)
+    var selectedConnections by remember(selectedEngine) {
+        mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 16)
     }
 
     var isProbing by remember { mutableStateOf(false) }
@@ -556,6 +556,13 @@ fun NewDownloadSheet(
                 if (selectedEngine == "ytdlp") {
                     Text(
                         text = localize("Applies to supported HLS/DASH streams; direct HTTP files may use a different transfer method."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (selectedEngine == "aria2") {
+                    Text(
+                        text = localize("aria2 supports up to 16 connections per server."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
