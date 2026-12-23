@@ -26,7 +26,7 @@ val upstreamCommitSha: String = if (upstreamVersionFile.exists()) {
 
 android {
     namespace = "com.hyperstream.downloadmanager"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.hyperstream.downloadmanager"
