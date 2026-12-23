@@ -20,6 +20,7 @@ import java.net.URL
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.TimeUnit
 
 data class Aria2DownloadUi(
     val id: Long,
@@ -64,6 +65,22 @@ object Aria2EngineManager {
     fun isHelperInstalled(context: Context): Boolean = runCatching {
         context.packageManager.getPackageInfo(HELPER_PACKAGE, 0)
     }.isSuccess
+
+    fun stopRuntimeForUpdate() {
+        synchronized(processLock) {
+            val running = process ?: return
+            runCatching {
+                RpcClient(rpcPort).call("aria2.shutdown", JSONArray().put("token:$rpcSecret"))
+            }
+            runCatching {
+                if (!running.waitFor(2, TimeUnit.SECONDS)) running.destroy()
+                if (running.isAlive) running.destroyForcibly()
+            }
+            process = null
+            rpcPort = 0
+            rpcSecret = ""
+        }
+    }
 
     fun enqueue(
         context: Context,
