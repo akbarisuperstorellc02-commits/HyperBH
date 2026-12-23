@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hyperstream.downloadmanager.core.MdmRepository
+import com.hyperstream.downloadmanager.core.Aria2EngineManager
 import com.hyperstream.downloadmanager.core.MdmUiState
 import com.hyperstream.downloadmanager.core.SettingsUi
 import com.hyperstream.downloadmanager.core.YtDlpEngineManager
@@ -550,6 +551,21 @@ fun HyperBHAppContent(
                                 useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
                                 formatId = formatId,
                                 fragmentConcurrency = fragmentConcurrency
+                            )
+                            selectedTab = 0
+                        },
+                        onStartAria2Download = { url, fileName, cat, connections, destinationDir ->
+                            Aria2EngineManager.enqueue(
+                                context = appContext,
+                                url = url,
+                                baseDirectory = destinationDir ?: state.settings.defaultDownloadDir,
+                                category = cat,
+                                useCategoryFolders = destinationDir == null && state.settings.useCategoryFolders,
+                                fileName = fileName,
+                                connections = connections,
+                                userAgent = pendingExternalDownload?.userAgent,
+                                referer = pendingExternalDownload?.referer,
+                                cookie = pendingExternalDownload?.cookie
                             )
                             selectedTab = 0
                         },
