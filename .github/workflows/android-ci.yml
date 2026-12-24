@@ -1,14 +1,16 @@
 name: HyperBH Android CI
 
 on:
+  # Feature branches are validated by their pull_request event only.
+  # This avoids duplicate builds for the same commit (push + pull_request).
   push:
-    branches: ["main", "feat/**", "feature/**"]
+    branches: ["main"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
 
 concurrency:
-  group: hyperbh-android-ci-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
+  group: hyperbh-android-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
