@@ -93,7 +93,7 @@ object Aria2EngineManager {
         category: String,
         useCategoryFolders: Boolean,
         fileName: String? = null,
-        connections: Int = 16,
+        connections: Int = 4,
         userAgent: String? = null,
         referer: String? = null,
         cookie: String? = null
@@ -130,11 +130,17 @@ object Aria2EngineManager {
                     put("auto-file-renaming", "true")
                     put("allow-overwrite", "false")
                     put("check-certificate", "true")
-                    put("split", connections.coerceIn(1, 16).toString())
-                    put("max-connection-per-server", connections.coerceIn(1, 16).toString())
-                    put("min-split-size", "1M")
-                    put("max-tries", "10")
-                    put("retry-wait", "3")
+                    // Conservative parallelism avoids hosts closing simultaneous range requests.
+                    val safeConnections = connections.coerceIn(1, 4)
+                    put("split", safeConnections.toString())
+                    put("max-connection-per-server", safeConnections.toString())
+                    put("min-split-size", "8M")
+                    // Retry transient empty replies/timeouts while preserving aria2 resume data.
+                    put("max-tries", "20")
+                    put("retry-wait", "5")
+                    put("connect-timeout", "30")
+                    put("timeout", "60")
+                    put("lowest-speed-limit", "0")
                     put("file-allocation", "none")
                     val headers = JSONArray()
                     userAgent?.takeIf { it.isNotBlank() }?.let { headers.put("User-Agent: $it") }
