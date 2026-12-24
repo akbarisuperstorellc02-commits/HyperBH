@@ -240,7 +240,7 @@ object Aria2EngineManager {
             val speed = result.optString("downloadSpeed").toLongOrNull() ?: 0L
             val fileArray = result.optJSONArray("files")
             val actualPath = fileArray?.optJSONObject(0)?.optString("path")?.takeIf { it.isNotBlank() }
-            val mapped = when (status) {
+            var mapped = when (status) {
                 "active" -> "Downloading"
                 "waiting" -> "Queued"
                 "paused" -> "Paused"
@@ -249,6 +249,21 @@ object Aria2EngineManager {
                 "removed" -> "Cancelled"
                 else -> status.replaceFirstChar { it.uppercase() }
             }
+            // Never show "Completed" solely because aria2 returned status=complete.
+            // Some hosts immediately return an empty response; require real bytes
+            // and a non-empty output file before accepting completion.
+            val expectedPath = mutableDownloads.value.firstOrNull { it.id == id }?.savePath
+            val outputFile = File(actualPath ?: expectedPath.orEmpty())
+            val hasDownloadedData = done > 0L && outputFile.isFile && outputFile.length() > 0L
+            val lengthIsConsistent = total <= 0L || done >= total
+            val falseCompletion = status == "complete" && !(hasDownloadedData && lengthIsConsistent)
+            if (falseCompletion) mapped = "Failed"
+            val reportedError = result.optString("errorMessage").takeIf { it.isNotBlank() }
+            val displayError = when {
+                falseCompletion -> "aria2 reported completion but the server returned no complete file. Check the URL, headers, and server response."
+                mapped == "Failed" -> reportedError ?: "aria2 download failed without a server error message."
+                else -> reportedError
+            }
             update(id) {
                 it.copy(
                     totalBytes = total,
@@ -256,7 +271,7 @@ object Aria2EngineManager {
                     speedBytesPerSecond = if (mapped == "Downloading") speed else 0L,
                     status = mapped,
                     savePath = actualPath ?: it.savePath,
-                    errorMessage = result.optString("errorMessage").takeIf { message -> message.isNotBlank() }
+                    errorMessage = displayError
                 )
             }
             if (mapped in setOf("Completed", "Failed", "Cancelled")) {
