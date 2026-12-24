@@ -1,5 +1,16 @@
 package com.hyperstream.downloadmanager.ui.components
 
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.DocumentsContract
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,8 +73,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hyperstream.downloadmanager.core.MdmRepository
+import com.hyperstream.downloadmanager.core.DownloadItemUi
 import com.hyperstream.downloadmanager.core.ProbeResultUi
 import com.hyperstream.downloadmanager.core.ProbedStreamUi
+import com.hyperstream.downloadmanager.browser.LinkParser
+import com.hyperstream.downloadmanager.browser.LinkKind
 import com.hyperstream.downloadmanager.ui.screens.formatBytes
 import com.hyperstream.downloadmanager.ui.screens.localize
 import kotlinx.coroutines.launch
@@ -74,7 +88,11 @@ fun SmartFormatPickerSheet(
     url: String,
     repository: MdmRepository,
     onDismiss: () -> Unit,
-    onDownloadSelected: (streamUrl: String, fileName: String, category: String, connections: Int) -> Unit
+    onDownloadSelected: (streamUrl: String, fileName: String, category: String, connections: Int, destinationDir: String?) -> Unit,
+    existingDownloads: List<DownloadItemUi> = emptyList(),
+    existingYtDlpUrls: List<String> = emptyList(),
+    onShowExistingDownload: (() -> Unit)? = null,
+    onStartYtDlpDownload: ((url: String, category: String, destinationDir: String?) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
@@ -87,6 +105,23 @@ fun SmartFormatPickerSheet(
     var selectedConnections by remember { mutableIntStateOf(32) }
     var userOverrodeConnections by remember { mutableStateOf(false) }
     var autoThreadReason by remember { mutableStateOf("Analyzing stream for optimal thread count...") }
+    val context = LocalContext.current
+    val folderPrefs = remember(context) { context.getSharedPreferences("hyperbh_download_preferences", android.content.Context.MODE_PRIVATE) }
+    var rememberFolder by remember { mutableStateOf(folderPrefs.getBoolean("remember_custom_folder", false)) }
+    var selectedDestination by remember(url) { mutableStateOf(if (rememberFolder) folderPrefs.getString("custom_folder_path", null) else null) }
+    var duplicateDownload by remember { mutableStateOf<DownloadItemUi?>(null) }
+    var duplicateDownloadName by remember { mutableStateOf<String?>(null) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) runCatching {
+            val documentId = DocumentsContract.getTreeDocumentId(uri)
+            val parts = documentId.split(":", limit = 2)
+            require(parts.firstOrNull().equals("primary", ignoreCase = true)) { "Choose a folder in internal shared storage." }
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            val relative = parts.getOrNull(1).orEmpty().trim('/')
+            selectedDestination = if (relative.isBlank()) "/storage/emulated/0" else "/storage/emulated/0/" + relative
+            if (rememberFolder) folderPrefs.edit().putString("custom_folder_path", selectedDestination).apply()
+        }.onFailure { Toast.makeText(context, it.message ?: "Could not use this folder", Toast.LENGTH_LONG).show() }
+    }
 
     LaunchedEffect(selectedStream, probeResult?.platform) {
         val s = selectedStream ?: return@LaunchedEffect
@@ -246,14 +281,17 @@ fun SmartFormatPickerSheet(
                                 Spacer(Modifier.width(4.dp))
                                 Text(localize("Retry"))
                             }
-                            Button(
-                                onClick = {
-                                    // Fallback: direct download
-                                    onDownloadSelected(url, "download.bin", "General", 128)
-                                    onDismiss()
-                                }
+                            if (onStartYtDlpDownload != null &&
+                                LinkParser.extractDownloadableTarget(url)?.kind == LinkKind.VIDEO_STREAM_PAGE
                             ) {
-                                Text(localize("Download As Direct File"))
+                                Button(
+                                    onClick = {
+                                        onStartYtDlpDownload(url, "Video", selectedDestination)
+                                        onDismiss()
+                                    }
+                                ) {
+                                    Text("Download with yt-dlp")
+                                }
                             }
                         }
                     }
@@ -469,18 +507,41 @@ fun SmartFormatPickerSheet(
                         )
                     }
 
+                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().clickable { folderPicker.launch(null) }) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Save to", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(selectedDestination ?: "Default download folder", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            }
+                            Text("Choose folder", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = rememberFolder, onCheckedChange = { enabled ->
+                            rememberFolder = enabled
+                            folderPrefs.edit().putBoolean("remember_custom_folder", enabled).apply()
+                            if (enabled && selectedDestination != null) folderPrefs.edit().putString("custom_folder_path", selectedDestination).apply()
+                            if (!enabled) folderPrefs.edit().remove("custom_folder_path").apply()
+                        })
+                        Text("Remember this folder for future downloads", style = MaterialTheme.typography.bodySmall)
+                    }
                     // Primary Action Button: Download icon + Start Download (<format> • <N> Threads)
                     Button(
                         onClick = {
                             val target = selectedStream ?: activeStreams.firstOrNull()
                             if (target != null) {
-                                onDownloadSelected(
-                                    target.url,
-                                    target.fileName,
-                                    target.category,
-                                    selectedConnections
-                                )
-                                onDismiss()
+                                val duplicate = existingDownloads.firstOrNull { item ->
+                                    item.url.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true) ||
+                                        (item.name.equals(target.fileName, ignoreCase = true) && item.category.equals(target.category, ignoreCase = true))
+                                }
+                                val ytDuplicate = existingYtDlpUrls.any { it.trim().trimEnd('/').equals(target.url.trim().trimEnd('/'), ignoreCase = true) }
+                                if (duplicate != null || ytDuplicate) {
+                                    duplicateDownload = duplicate
+                                    duplicateDownloadName = duplicate?.name ?: "yt-dlp queue item"
+                                } else {
+                                    onDownloadSelected(target.url, target.fileName, target.category, selectedConnections, selectedDestination)
+                                    onDismiss()
+                                }
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
@@ -508,6 +569,38 @@ fun SmartFormatPickerSheet(
                     }
                 }
             }
+        }
+        if (duplicateDownloadName != null) {
+            AlertDialog(
+                onDismissRequest = { duplicateDownload = null; duplicateDownloadName = null },
+                title = { Text("Duplicate download detected") },
+                text = { Text("This link is already in your download list as: " + duplicateDownloadName + ". Choose what to do next.") },
+                confirmButton = { TextButton(onClick = {
+                    val target = selectedStream
+                    if (target != null) onDownloadSelected(target.url, target.fileName, target.category, selectedConnections, selectedDestination)
+                    duplicateDownload = null
+                    duplicateDownloadName = null
+                    onDismiss()
+                }) { Text("Download again") } },
+                dismissButton = {
+                    Column {
+                        TextButton(onClick = {
+                            val target = selectedStream
+                            if (target != null) {
+                                val original = target.fileName
+                                val dot = original.lastIndexOf('.')
+                                val renamed = if (dot > 0) original.substring(0, dot) + " (2)" + original.substring(dot) else original + " (2)"
+                                onDownloadSelected(target.url, renamed, target.category, selectedConnections, selectedDestination)
+                            }
+                            duplicateDownload = null
+                            duplicateDownloadName = null
+                            onDismiss()
+                        }) { Text("Save with a new name") }
+                        TextButton(onClick = { duplicateDownload = null; duplicateDownloadName = null }) { Text("Cancel new download") }
+                        TextButton(onClick = { duplicateDownload = null; duplicateDownloadName = null; onShowExistingDownload?.invoke(); onDismiss() }) { Text("Show existing") }
+                    }
+                }
+            )
         }
     }
 }

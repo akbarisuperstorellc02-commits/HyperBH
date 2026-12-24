@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,8 +28,16 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.DocumentsContract
+import android.widget.Toast
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,6 +67,8 @@ import androidx.compose.ui.unit.sp
 import com.hyperstream.downloadmanager.browser.LinkKind
 import com.hyperstream.downloadmanager.browser.LinkParser
 import com.hyperstream.downloadmanager.core.MdmRepository
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
+import com.hyperstream.downloadmanager.core.YtDlpFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -84,20 +97,64 @@ fun NewDownloadSheet(
     initialRequest: com.hyperstream.downloadmanager.browser.ExternalDownloadRequest? = null,
     onDismiss: () -> Unit,
     onStartDownload: (url: String, connections: Int, category: String, checksum: String?) -> Unit,
-    onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String) -> Unit)? = null,
-    onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?) -> Unit)? = null,
-    onOpenFormatPicker: ((url: String) -> Unit)? = null
+    onStartDownloadWithFileName: ((url: String, fileName: String?, connections: Int, category: String, destinationDir: String?) -> Unit)? = null,
+    onStartDownloadWithHeaders: ((url: String, fileName: String?, connections: Int, category: String, userAgent: String?, referer: String?, cookie: String?, destinationDir: String?) -> Unit)? = null,
+    onOpenFormatPicker: ((url: String) -> Unit)? = null,
+    onStartYtDlpDownload: ((url: String, category: String, formatId: String, fragmentConcurrency: Int, destinationDir: String?) -> Unit)? = null,
+    onStartAria2Download: ((url: String, fileName: String?, category: String, connections: Int, destinationDir: String?) -> Unit)? = null,
+    initialEngine: String = "native",
+    onEngineSelected: ((String) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val folderPrefs = remember(context) { context.getSharedPreferences("hyperbh_download_preferences", android.content.Context.MODE_PRIVATE) }
+    var rememberFolder by remember { mutableStateOf(folderPrefs.getBoolean("remember_custom_folder", false)) }
+    var rememberedFolder by remember { mutableStateOf(folderPrefs.getString("custom_folder_path", null)) }
+    var selectedDestination by remember(initialRequest?.url) {
+        mutableStateOf(if (rememberFolder) rememberedFolder else null)
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val documentId = DocumentsContract.getTreeDocumentId(uri)
+                val parts = documentId.split(":", limit = 2)
+                val volume = parts.firstOrNull().orEmpty()
+                val relative = parts.getOrNull(1).orEmpty().trim('/')
+                if (!volume.equals("primary", ignoreCase = true)) {
+                    throw IllegalArgumentException("This folder provider is not a direct filesystem folder. Please select a folder in internal shared storage.")
+                }
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                val root = "/storage/emulated/0"
+                val resolved = if (relative.isBlank()) root else "$root/$relative"
+                selectedDestination = resolved
+                if (rememberFolder) {
+                    rememberedFolder = resolved
+                    folderPrefs.edit().putString("custom_folder_path", resolved).apply()
+                }
+            }.onFailure {
+                Toast.makeText(context, it.message ?: "Could not use this folder", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     var urlInput by remember(initialRequest?.url) { mutableStateOf(initialRequest?.url.orEmpty()) }
     var autoFilledFromClipboard by remember { mutableStateOf(initialRequest != null) }
     var checksumInput by remember { mutableStateOf("") }
     var showChecksum by remember { mutableStateOf(false) }
-    val connectionChoices = listOf(16, 32, 64, 128)
-    var selectedConnections by remember {
-        mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 128)
+    var selectedEngine by remember(initialEngine) { mutableStateOf(initialEngine) }
+    var ytDlpFormats by remember { mutableStateOf<List<YtDlpFormat>>(emptyList()) }
+    var selectedYtDlpFormat by remember { mutableStateOf("best") }
+    var formatsLoading by remember { mutableStateOf(false) }
+    var formatsError by remember { mutableStateOf<String?>(null) }
+    var formatLookupAttempt by remember { mutableIntStateOf(0) }
+    var formatMenuExpanded by remember { mutableStateOf(false) }
+    val connectionChoices = if (selectedEngine == "aria2") listOf(1, 4, 8, 16) else listOf(16, 32, 64, 128)
+    var selectedConnections by remember(selectedEngine) {
+        mutableIntStateOf(connectionChoices.minByOrNull { kotlin.math.abs(it - defaultConnections) } ?: 16)
     }
 
     var isProbing by remember { mutableStateOf(false) }
@@ -116,6 +173,32 @@ fun NewDownloadSheet(
     val trimmedUrl = urlInput.trim()
     val validTarget = remember(trimmedUrl) {
         LinkParser.extractDownloadableTarget(trimmedUrl)
+    }
+
+    // Ask yt-dlp for formats using the ORIGINAL page URL, not a stream URL resolved by the native probe.
+    // This also supports direct media URLs, where yt-dlp may return a single source format.
+    LaunchedEffect(selectedEngine, trimmedUrl, validTarget?.uri, formatLookupAttempt) {
+        ytDlpFormats = emptyList()
+        selectedYtDlpFormat = "best"
+        formatsError = null
+        // Do not depend exclusively on LinkParser: yt-dlp supports many sites
+        // that the native link classifier does not recognize.
+        val ytDlpUrl = validTarget?.uri ?: trimmedUrl
+        val isHttpUrl = ytDlpUrl.startsWith("https://", ignoreCase = true) ||
+            ytDlpUrl.startsWith("http://", ignoreCase = true)
+        if (selectedEngine == "ytdlp" && isHttpUrl) {
+            formatsLoading = true
+            try {
+                ytDlpFormats = YtDlpEngineManager.listFormats(context.applicationContext, ytDlpUrl)
+                if (ytDlpFormats.isEmpty()) {
+                    formatsError = "yt-dlp found no selectable formats for this link. Tap to retry."
+                }
+            } catch (error: Exception) {
+                formatsError = error.message ?: "Could not extract formats. Tap to retry."
+            } finally {
+                formatsLoading = false
+            }
+        }
     }
 
     // 2. Automatically probe the server (or social video extractor) when a valid URL is present
@@ -149,6 +232,14 @@ fun NewDownloadSheet(
             }
         }
         isProbing = false
+        // If the native extractor could not resolve a video page to a real media stream,
+        // automatically hand the original page URL to the independent yt-dlp engine.
+        if (target.kind == LinkKind.VIDEO_STREAM_PAGE && meta?.isSocialVideo != true &&
+            onStartYtDlpDownload != null
+        ) {
+            selectedEngine = "ytdlp"
+            onEngineSelected?.invoke("ytdlp")
+        }
     }
 
     val fallbackName = remember(trimmedUrl, initialRequest?.fileName, initialRequest?.mimeType) {
@@ -160,6 +251,8 @@ fun NewDownloadSheet(
         ensureFileNameHasKnownExtension(raw, trimmedUrl, null, initialRequest?.mimeType)
     }
     val displayMeta = probedMeta
+    // Never treat a failed social/video extraction as a downloadable HTML page.
+    val requiresYtDlp = validTarget?.kind == LinkKind.VIDEO_STREAM_PAGE && displayMeta?.isSocialVideo != true
     val activeFileName = displayMeta?.fileName ?: fallbackName
     val activeExt = displayMeta?.extension ?: (knownExtensionOf(activeFileName)?.uppercase() ?: "FILE").take(4)
     val activeCategory = displayMeta?.category ?: remember(activeExt, defaultCategory) {
@@ -174,6 +267,7 @@ fun NewDownloadSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -261,6 +355,77 @@ fun NewDownloadSheet(
                 )
             }
 
+            // Engine selection is isolated: yt-dlp never replaces the native downloader.
+            if (onStartYtDlpDownload != null || onStartAria2Download != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(localize("Download engine"), fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = selectedEngine == "native",
+                            onClick = { selectedEngine = "native"; onEngineSelected?.invoke("native") },
+                            label = { Text(localize("HyperBH engine")) }
+                        )
+                        FilterChip(
+                            selected = selectedEngine == "ytdlp",
+                            onClick = { selectedEngine = "ytdlp"; onEngineSelected?.invoke("ytdlp") },
+                            label = { Text("yt-dlp") }
+                        )
+                        if (onStartAria2Download != null) {
+                            FilterChip(
+                                selected = selectedEngine == "aria2",
+                                onClick = { selectedEngine = "aria2"; onEngineSelected?.invoke("aria2") },
+                                label = { Text("aria2") }
+                            )
+                        }
+                    }
+                    if (selectedEngine == "ytdlp") {
+                        if (formatsLoading) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                Text("Loading available qualities…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        } else if (ytDlpFormats.isNotEmpty()) {
+                            Box {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable { formatMenuExpanded = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text(
+                                        "Quality: " + (ytDlpFormats.firstOrNull { it.formatId == selectedYtDlpFormat }?.label ?: "Best available"),
+                                        modifier = Modifier.padding(14.dp),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = formatMenuExpanded,
+                                    onDismissRequest = { formatMenuExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Best available") },
+                                        onClick = { selectedYtDlpFormat = "best"; formatMenuExpanded = false }
+                                    )
+                                    ytDlpFormats.forEach { format ->
+                                        DropdownMenuItem(
+                                            text = { Text(format.label) },
+                                            onClick = { selectedYtDlpFormat = format.formatId; formatMenuExpanded = false }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        formatsError?.let { message ->
+                            Text(
+                                text = "$message  •  Retry",
+                                modifier = Modifier.clickable { formatLookupAttempt++ },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+
             // Live file preview card (auto-fetched when valid URL is present)
             if (validTarget != null) {
                 Surface(
@@ -310,6 +475,10 @@ fun NewDownloadSheet(
                                         "${formatBytes(displayMeta.sizeBytes)} · $activeCategory"
                                     displayMeta?.socialQualityLabel != null ->
                                         "${displayMeta.socialQualityLabel} · $activeCategory"
+                                    requiresYtDlp && selectedEngine != "ytdlp" ->
+                                        "${LinkParser.detectPlatformName(trimmedUrl)} · Video page · select yt-dlp"
+                                    requiresYtDlp && selectedEngine == "ytdlp" ->
+                                        "${LinkParser.detectPlatformName(trimmedUrl)} · yt-dlp extractor"
                                     else ->
                                         "${LinkParser.detectPlatformName(trimmedUrl)} · $activeCategory"
                                 }
@@ -380,10 +549,24 @@ fun NewDownloadSheet(
             // Connections segmented selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = localize("Connections"),
+                    text = localize(when (selectedEngine) { "ytdlp" -> "Parallel fragments (yt-dlp)"; "aria2" -> "Connections (aria2)"; else -> "Connections" }),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
+                if (selectedEngine == "ytdlp") {
+                    Text(
+                        text = localize("Applies to supported HLS/DASH streams; direct HTTP files may use a different transfer method."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (selectedEngine == "aria2") {
+                    Text(
+                        text = localize("aria2 supports up to 16 connections per server."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -427,7 +610,7 @@ fun NewDownloadSheet(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { showChecksum = !showChecksum }
+                    .clickable { folderPicker.launch(null) }
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -454,8 +637,9 @@ fun NewDownloadSheet(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        val shortBase = defaultDownloadDir.removePrefix("/storage/emulated/0/").trimEnd('/')
-                        val displayDir = if (useCategoryFolders) "$shortBase/$activeCategory" else shortBase
+                        val selectedDir = selectedDestination
+                        val shortBase = (selectedDir ?: defaultDownloadDir).removePrefix("/storage/emulated/0/").trimEnd('/')
+                        val displayDir = if (selectedDir == null && useCategoryFolders) "$shortBase/$activeCategory" else shortBase
                         Text(
                             text = displayDir,
                             fontWeight = FontWeight.SemiBold,
@@ -463,12 +647,46 @@ fun NewDownloadSheet(
                         )
                     }
                     Text(
-                        text = if (showChecksum) "Hide hash" else "+ Checksum",
+                        text = "Change",
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = rememberFolder,
+                    onCheckedChange = { checked ->
+                        rememberFolder = checked
+                        folderPrefs.edit().putBoolean("remember_custom_folder", checked).apply()
+                        if (checked && selectedDestination != null) {
+                            rememberedFolder = selectedDestination
+                            folderPrefs.edit().putString("custom_folder_path", selectedDestination).apply()
+                        } else if (!checked) {
+                            rememberedFolder = null
+                            folderPrefs.edit().remove("custom_folder_path").apply()
+                        }
+                    }
+                )
+                Text("Remember this folder for future downloads", style = MaterialTheme.typography.bodySmall)
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showChecksum = !showChecksum }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(
+                    text = if (showChecksum) localize("Hide checksum verification") else localize("Add checksum verification"),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
 
             if (showChecksum) {
@@ -489,11 +707,21 @@ fun NewDownloadSheet(
             ) {
                 Button(
                     onClick = {
-                        val finalUrl = displayMeta?.resolvedUrl ?: validTarget?.uri ?: trimmedUrl
+                        // yt-dlp needs the original webpage URL to extract all available formats.
+                        // The native probe may resolve it to one direct stream and hide other qualities.
+                        val finalUrl = if (selectedEngine == "ytdlp") {
+                            validTarget?.uri ?: trimmedUrl
+                        } else {
+                            displayMeta?.resolvedUrl ?: validTarget?.uri ?: trimmedUrl
+                        }
                         val finalName = initialRequest?.fileName?.takeIf { it.isNotBlank() }
                             ?: displayMeta?.fileName?.takeIf { it.isNotBlank() }
                         if (finalUrl.isNotBlank()) {
-                            if (onStartDownloadWithHeaders != null) {
+                            if (selectedEngine == "aria2" && onStartAria2Download != null) {
+                                onStartAria2Download(finalUrl, finalName, activeCategory, selectedConnections.coerceIn(1, 16), selectedDestination)
+                            } else if (selectedEngine == "ytdlp" && onStartYtDlpDownload != null) {
+                                onStartYtDlpDownload(finalUrl, activeCategory, selectedYtDlpFormat, selectedConnections.coerceIn(1, 128), selectedDestination)
+                            } else if (onStartDownloadWithHeaders != null) {
                                 onStartDownloadWithHeaders(
                                     finalUrl,
                                     finalName,
@@ -501,14 +729,16 @@ fun NewDownloadSheet(
                                     activeCategory,
                                     initialRequest?.userAgent,
                                     initialRequest?.referer,
-                                    initialRequest?.cookie
+                                    initialRequest?.cookie,
+                                    selectedDestination
                                 )
                             } else if (onStartDownloadWithFileName != null) {
                                 onStartDownloadWithFileName(
                                     finalUrl,
                                     finalName,
                                     selectedConnections,
-                                    activeCategory
+                                    activeCategory,
+                                    selectedDestination
                                 )
                             } else {
                                 onStartDownload(
@@ -521,7 +751,10 @@ fun NewDownloadSheet(
                             onDismiss()
                         }
                     },
-                    enabled = validTarget != null && !isProbing,
+                    enabled = validTarget != null && !isProbing &&
+                        (!requiresYtDlp || (selectedEngine == "ytdlp" && onStartYtDlpDownload != null)) &&
+                        (selectedEngine != "ytdlp" || onStartYtDlpDownload != null) &&
+                        (selectedEngine != "aria2" || onStartAria2Download != null),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1.3f)
@@ -574,6 +807,10 @@ private suspend fun probeRemoteUrl(
             )
         }
     }
+
+    // A video page is not a file. If its media extractor did not return a real stream,
+    // do not fall through to HTTP probing and mislabel the page response as HTML.
+    if (kind == LinkKind.VIDEO_STREAM_PAGE) return null
 
     // 2. Direct HTTP/HTTPS probe (Range GET bytes=0-0 checks both total size and byte-range resumability in 1 round-trip)
     return runCatching {

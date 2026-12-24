@@ -1,8 +1,10 @@
 name: HyperBH Android CI
 
 on:
+  # Feature branches are validated by their pull_request event only.
+  # This avoids duplicate builds for the same commit (push + pull_request).
   push:
-    branches: ["main", "feat/**"]
+    branches: ["main"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -48,6 +50,37 @@ jobs:
       - name: Run Android Unit Tests & Assemble Release APK
         run: |
           gradle -p android :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Verify aria2 helper integration wiring
+        run: |
+          grep -q 'com.deniscerri.ytdl.aria2c' android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2PackageUpdater.kt
+          grep -q 'getApplicationInfo(HELPER_PACKAGE' android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2EngineManager.kt
+          ! grep -q 'ytdlnis_packages.aria2c' android/app/build.gradle.kts
+
+      - name: Verify aria2 Android CA trust configuration
+        run: |
+          MANAGER=android/app/src/main/java/com/hyperstream/downloadmanager/core/Aria2EngineManager.kt
+          grep -q 'prepareAndroidCaBundle(runtimeDir)' "$MANAGER"
+          grep -q -- '--ca-certificate=' "$MANAGER"
+          grep -q 'SSL_CERT_FILE' "$MANAGER"
+          grep -q 'TrustManagerFactory.getDefaultAlgorithm()' "$MANAGER"
+          grep -q 'put("check-certificate", "true")' "$MANAGER"
+          grep -q '"--check-certificate=true"' "$MANAGER"
+          ! grep -Eq 'check-certificate=false|--check-certificate=false' "$MANAGER"
+
+      - name: Verify official ARM64 aria2 helper package
+        run: |
+          RELEASES=/tmp/aria2-releases.json
+          curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: HyperBH-CI" \
+            https://api.github.com/repos/deniscerri/ytdlnis-packages/releases?per_page=100 -o "$RELEASES"
+          ASSET=$(jq -cer '[.[] | select(.draft == false and .prerelease == false and (.tag_name | startswith("aria2c-")))] | .[0].assets[] | select(.name == "app-aria2c-arm64-v8a-release.apk")' "$RELEASES")
+          URL=$(printf '%s' "$ASSET" | jq -r '.browser_download_url')
+          DIGEST=$(printf '%s' "$ASSET" | jq -r '.digest')
+          test -n "$URL"
+          case "$DIGEST" in sha256:*) ;; *) echo "Missing SHA-256 release digest"; exit 1 ;; esac
+          curl -fL --retry 3 "$URL" -o /tmp/aria2-helper.apk
+          echo "${DIGEST#sha256:}  /tmp/aria2-helper.apk" | sha256sum -c -
+          unzip -l /tmp/aria2-helper.apk | grep -q 'lib/arm64-v8a/libaria2c.so'
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4

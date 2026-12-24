@@ -36,6 +36,9 @@ pub enum ControllerCommand {
         referer: Option<String>,
         #[serde(default)]
         cookie: Option<String>,
+        /// Optional per-download destination. When set, category subfolders are disabled.
+        #[serde(default)]
+        destination_dir: Option<String>,
     },
     PauseDownload {
         id: u64,
@@ -186,13 +189,30 @@ impl AndroidCoreController {
                 settings: SettingsDto::default(),
             });
 
+        // Migrate only the former built-in default. Existing download rows keep
+        // their own save_path, so partial files already under HyperStream can still
+        // resume in place while new downloads use Download/HyperBH.
+        if loaded.settings.default_download_dir.trim_end_matches('/')
+            == "/storage/emulated/0/Download/HyperStream"
+        {
+            loaded.settings.default_download_dir =
+                "/storage/emulated/0/Download/HyperBH".to_string();
+        }
+
         // Clean up any legacy stuck 0-byte "watch" entries from raw YouTube watch URLs
         loaded
             .downloads
             .retain(|d| !(d.name == "watch" && d.downloaded_bytes == 0));
+        // A process restart invalidates every in-memory transfer task, regardless
+        // of how many bytes were already downloaded. Mark all interrupted jobs as
+        // Paused so the UI can resume the existing .part + .mdm.json state instead
+        // of leaving a stale "Downloading" row that cannot be restarted.
         for d in &mut loaded.downloads {
-            if (d.status == "Downloading" || d.status == "Probing") && d.downloaded_bytes == 0 && d.total_bytes == 0 {
+            if d.status == "Downloading" || d.status == "Probing" {
                 d.status = "Paused".to_string();
+                d.speed_bps = 0;
+                d.active_connections = 0;
+                d.eta_seconds = None;
             }
         }
 
@@ -240,6 +260,7 @@ impl AndroidCoreController {
                 user_agent,
                 referer,
                 cookie,
+                destination_dir,
             } => {
                 let mut st = self.state.lock().unwrap();
                 let id = st.next_id.max(1);
@@ -261,17 +282,27 @@ impl AndroidCoreController {
                 let cat = category
                     .filter(|s| !s.trim().is_empty())
                     .unwrap_or_else(|| infer_category(&inferred_name));
-                let base_dir = if !st.settings.default_download_dir.trim().is_empty() {
+                let configured_base = if !st.settings.default_download_dir.trim().is_empty() {
                     PathBuf::from(st.settings.default_download_dir.trim())
                 } else {
                     self.downloads_dir.clone()
                 };
-                let mut save_dir = if st.settings.use_category_folders {
-                    base_dir.join(&cat)
+                let is_custom_destination = destination_dir
+                    .as_deref()
+                    .is_some_and(|value| !value.trim().is_empty());
+                let mut save_dir = if let Some(custom) = destination_dir
+                    .filter(|value| !value.trim().is_empty())
+                {
+                    PathBuf::from(custom.trim())
+                } else if st.settings.use_category_folders {
+                    configured_base.join(&cat)
                 } else {
-                    base_dir
+                    configured_base
                 };
                 if let Err(e) = std::fs::create_dir_all(&save_dir) {
+                    if is_custom_destination {
+                        return Err(format!("Cannot create selected download folder {:?}: {}", save_dir, e));
+                    }
                     eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to default downloads_dir.", save_dir, e);
                     let fallback_dir = if st.settings.use_category_folders {
                         self.downloads_dir.join(&cat)
@@ -825,11 +856,13 @@ impl AndroidCoreController {
             if !url_str_is_network(&item.url) {
                 return;
             }
-            let base = if !st.settings.default_download_dir.trim().is_empty() {
-                PathBuf::from(st.settings.default_download_dir.trim())
-            } else {
-                self.downloads_dir.clone()
-            };
+            // Keep extractor-renamed files in the same folder selected for this
+            // individual download. The initial save_path already includes the category
+            // directory for default destinations, or the exact custom directory.
+            let item_dir = Path::new(&item.save_path)
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| self.downloads_dir.clone());
             (
                 item.url.clone(),
                 item.save_path.clone(),
@@ -838,8 +871,8 @@ impl AndroidCoreController {
                 item.user_agent.clone(),
                 item.referer.clone(),
                 item.cookie.clone(),
-                base,
-                st.settings.use_category_folders,
+                item_dir,
+                false,
             )
         };
 
@@ -885,8 +918,8 @@ impl AndroidCoreController {
                             downloads_dir.clone()
                         };
                         if let Err(e) = std::fs::create_dir_all(&save_dir) {
-                            eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperStream.", save_dir, e);
-                            let fallback = PathBuf::from("/storage/emulated/0/Download/HyperStream");
+                            eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperBH.", save_dir, e);
+                            let fallback = PathBuf::from("/storage/emulated/0/Download/HyperBH");
                             let _ = std::fs::create_dir_all(&fallback);
                             save_dir = fallback;
                         }
@@ -1006,8 +1039,8 @@ impl AndroidCoreController {
                                 downloads_dir.clone()
                             };
                             if let Err(e) = std::fs::create_dir_all(&save_dir) {
-                                eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperStream.", save_dir, e);
-                                let fallback = PathBuf::from("/storage/emulated/0/Download/HyperStream");
+                                eprintln!("Failed to create save_dir {:?}: {:?}. Falling back to Download/HyperBH.", save_dir, e);
+                                let fallback = PathBuf::from("/storage/emulated/0/Download/HyperBH");
                                 let _ = std::fs::create_dir_all(&fallback);
                                 save_dir = fallback;
                             }
@@ -1053,8 +1086,9 @@ impl AndroidCoreController {
             }
 
             if is_yt {
-                // visionOS streams support 8 MB ranged requests at full speed across 0..100%;
-                // fallback clients use 2 MB (or 512 KB for audio).
+                // Preserve the user's configured connection ceiling (up to 128) for
+                // YouTube ranged streams. The request cap controls bytes per request,
+                // not the number of parallel connections.
                 opts.request_cap = Some(if effective_url.contains("c=VISIONOS") {
                     8 * 1024 * 1024
                 } else if effective_url.contains("mime=audio") {
@@ -1062,11 +1096,7 @@ impl AndroidCoreController {
                 } else {
                     2 * 1024 * 1024
                 });
-                opts.max_connections = if effective_url.contains("c=VISIONOS") {
-                    clamp_connections_unlocked(max_conns)
-                } else {
-                    clamp_connections_unlocked(max_conns).min(16)
-                };
+                opts.max_connections = clamp_connections_unlocked(max_conns);
             } else if is_social_cdn {
                 opts.request_cap = Some(16 * 1024 * 1024);
                 opts.max_connections = clamp_connections_unlocked(max_conns);
@@ -1150,8 +1180,34 @@ impl AndroidCoreController {
                     update_resume_state_url(&effective_save_path, &effective_url);
                     let resume_headers = req.headers.clone();
                     let resume_opts = opts.clone();
-                    mdm_engine::Download::resume(st_file, resume_headers, resume_opts)
-                        .unwrap_or_else(|_| mdm_engine::Download::start(req, opts))
+                    match mdm_engine::Download::resume(st_file, resume_headers, resume_opts) {
+                        Ok(download) => download,
+                        Err(err) => {
+                            // A resume failure must never silently fall back to a fresh
+                            // download at the same destination: that could truncate or
+                            // overwrite the user's partial file. Preserve it and surface
+                            // a recoverable error instead.
+                            let mut st = state_arc.lock().unwrap();
+                            if let Some(d) = st.downloads.iter_mut().find(|d| d.id == id) {
+                                d.status = "Failed".to_string();
+                                d.error_message = Some(format!(
+                                    "Cannot safely resume this partial download; existing data was preserved: {err}"
+                                ));
+                                d.speed_bps = 0;
+                                d.active_connections = 0;
+                            }
+                            if let Ok(bytes) = serde_json::to_vec_pretty(&*st) {
+                                let _ = craft_atomic::atomic_write(
+                                    &storage_dir.join("hyperstream_state.json"),
+                                    &bytes,
+                                );
+                            }
+                            if let Ok(mut tokens) = tokens_arc.lock() {
+                                tokens.remove(&id);
+                            }
+                            return;
+                        }
+                    }
                 } else {
                     mdm_engine::Download::start(req, opts)
                 }
@@ -1460,7 +1516,7 @@ fn update_resume_state_url(save_path: &str, new_url: &str) {
 /// cannot be overwritten or deleted, picks a clean numbered path (`_1`, `_2`, ...).
 fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: bool) -> (String, bool) {
     let dest = PathBuf::from(save_path);
-    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperStream"));
+    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperBH"));
 
     if !parent.exists() {
         let _ = std::fs::create_dir_all(parent);
@@ -1480,10 +1536,10 @@ fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: boo
 
     if !is_parent_writable {
         eprintln!(
-            "Destination parent {:?} is not writable. Falling back to public Download/HyperStream.",
+            "Destination parent {:?} is not writable. Falling back to public Download/HyperBH.",
             parent
         );
-        let fallback_parent = Path::new("/storage/emulated/0/Download/HyperStream");
+        let fallback_parent = Path::new("/storage/emulated/0/Download/HyperBH");
         let _ = std::fs::create_dir_all(fallback_parent);
         let fname = dest.file_name().unwrap_or_else(|| std::ffi::OsStr::new("download"));
         let fallback_dest = fallback_parent.join(fname);
@@ -1512,15 +1568,12 @@ fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: boo
         if part_ok && st_ok && saved_state.is_some() && !yt_client_mismatch {
             return (save_path.to_string(), true);
         }
-        let _ = std::fs::remove_file(&st_file);
-        let _ = std::fs::remove_file(&part_file);
+        // Never destroy a partial download just because its resume metadata is stale,
+        // unreadable, or belongs to a different media client. Keep the old sidecars on disk;
+        // the numbered fallback below gives a fresh attempt a separate destination.
     } else {
-        if st_file.exists() && !is_writable_file(&st_file) {
-            let _ = std::fs::remove_file(&st_file);
-        }
-        if part_file.exists() && !is_writable_file(&part_file) {
-            let _ = std::fs::remove_file(&part_file);
-        }
+        // A lone sidecar is not enough to resume safely. Preserve it rather than deleting
+        // potentially useful bytes; the numbered fallback avoids overwriting that attempt.
     }
 
     if !st_file.exists() && !part_file.exists() && (!dest.exists() || is_writable_file(&dest)) {
@@ -1528,7 +1581,7 @@ fn prepare_writable_destination(save_path: &str, effective_url: &str, is_yt: boo
     }
 
     // FUSE refused deleting stale files owned by a previous install: pick a fresh numbered name.
-    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperStream"));
+    let parent = dest.parent().unwrap_or_else(|| Path::new("/storage/emulated/0/Download/HyperBH"));
     let stem = dest
         .file_stem()
         .and_then(|s| s.to_str())

@@ -41,12 +41,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,8 +75,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.hyperstream.downloadmanager.a2ui.A2uiSurfaceRenderer
 import com.hyperstream.downloadmanager.a2ui.HyperStreamA2uiCatalog
 import com.hyperstream.downloadmanager.browser.LinkParser
+import com.hyperstream.downloadmanager.core.Aria2DownloadUi
+import com.hyperstream.downloadmanager.core.Aria2EngineManager
 import com.hyperstream.downloadmanager.core.DownloadItemUi
 import com.hyperstream.downloadmanager.core.MdmUiState
+import com.hyperstream.downloadmanager.core.YtDlpDownloadUi
+import com.hyperstream.downloadmanager.core.YtDlpEngineManager
 import com.hyperstream.downloadmanager.ui.components.SegmentMapBar
 import com.hyperstream.downloadmanager.util.FileOpener
 
@@ -93,12 +99,20 @@ fun DownloadsScreen(
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     onOpenNewDownloadSheet: (() -> Unit)? = null,
+    selectedDownloadEngine: String = "native",
+    onSelectDownloadEngine: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val ytDlpDownloads by YtDlpEngineManager.downloads.collectAsState()
+    val aria2Downloads by Aria2EngineManager.downloads.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     var showFallbackAddSheet by remember { mutableStateOf(false) }
     var itemPendingDelete by remember { mutableStateOf<DownloadItemUi?>(null) }
+    var ytDlpItemPendingDelete by remember { mutableStateOf<YtDlpDownloadUi?>(null) }
+    var aria2ItemPendingDelete by remember { mutableStateOf<Aria2DownloadUi?>(null) }
+    var alsoDeleteAria2File by remember { mutableStateOf(true) }
+    var alsoDeleteYtDlpFile by remember { mutableStateOf(true) }
     var alsoDeleteFromStorage by remember { mutableStateOf(true) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryOptimizationIgnored(context)) }
     var batteryPromptDismissed by remember { mutableStateOf(false) }
@@ -193,6 +207,68 @@ fun DownloadsScreen(
         )
     }
 
+    ytDlpItemPendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { ytDlpItemPendingDelete = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(localize("Delete Download?"), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(localize("Remove this yt-dlp item from the download list?"))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { alsoDeleteYtDlpFile = !alsoDeleteYtDlpFile }
+                    ) {
+                        Checkbox(checked = alsoDeleteYtDlpFile, onCheckedChange = { alsoDeleteYtDlpFile = it })
+                        Text(localize("Also delete downloaded file from storage"))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    YtDlpEngineManager.remove(target.id, alsoDeleteYtDlpFile)
+                    ytDlpItemPendingDelete = null
+                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(localize("Delete"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { ytDlpItemPendingDelete = null }) { Text(localize("Cancel")) }
+            }
+        )
+    }
+
+    aria2ItemPendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { aria2ItemPendingDelete = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(localize("Delete Download?"), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(localize("Remove this aria2 item from the download list?"))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { alsoDeleteAria2File = !alsoDeleteAria2File }
+                    ) {
+                        Checkbox(checked = alsoDeleteAria2File, onCheckedChange = { alsoDeleteAria2File = it })
+                        Text(localize("Also delete downloaded file from storage"))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    Aria2EngineManager.removeFromList(target.id, alsoDeleteAria2File)
+                    aria2ItemPendingDelete = null
+                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(localize("Delete"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { aria2ItemPendingDelete = null }) { Text(localize("Cancel")) }
+            }
+        )
+    }
+
     val activeDownloads = remember(state.downloads) {
         state.downloads.filter { it.status == "Downloading" || it.status == "Probing" }
     }
@@ -260,6 +336,83 @@ fun DownloadsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp)
+            )
+        }
+
+        // Independent engine selector for the next download. The native engine remains available.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                text = when (state.settings.localeCode) {
+                    "fa-AF", "fa" -> "موتور دانلود برای دانلود جدید"
+                    "ps" -> "د نوي ډاونلوډ لپاره انجن"
+                    "ar" -> "محرك التنزيل للتحميل الجديد"
+                    else -> "Engine for new download"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "native" to when (state.settings.localeCode) {
+                        "fa-AF", "fa" -> "موتور اصلی HyperBH"
+                        "ps" -> "اصلي HyperBH انجن"
+                        "ar" -> "محرك HyperBH الأساسي"
+                        else -> "HyperBH engine"
+                    },
+                    "ytdlp" to "yt-dlp",
+                    "aria2" to "aria2"
+                ).forEach { (engine, label) ->
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selectedDownloadEngine == engine) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surface,
+                        border = if (selectedDownloadEngine == engine) null
+                            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.clickable { onSelectDownloadEngine(engine) }
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            color = if (selectedDownloadEngine == engine) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (selectedDownloadEngine == engine) FontWeight.Bold
+                                else FontWeight.Medium,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+            Text(
+                text = when (state.settings.localeCode) {
+                    "fa-AF", "fa" -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "دانلود بعدی با yt-dlp در صف جداگانه انجام می‌شود؛ موتور اصلی تغییر نمی‌کند."
+                        "aria2" -> "دانلود بعدی با aria2 در صف مستقل انجام می‌شود؛ دو موتور دیگر تغییر نمی‌کنند."
+                        else -> "دانلود بعدی با موتور اصلی HyperBH انجام می‌شود."
+                    }
+                    "ps" -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "راتلونکی ډاونلوډ د yt-dlp په جلا کتار کې کېږي؛ اصلي انجن نه بدلېږي."
+                        "aria2" -> "راتلونکی ډاونلوډ د aria2 په خپلواک کتار کې کېږي؛ نور انجنونه نه بدلېږي."
+                        else -> "راتلونکی ډاونلوډ د HyperBH له اصلي انجن سره کېږي."
+                    }
+                    "ar" -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "سيتم التنزيل التالي عبر yt-dlp في قائمة منفصلة؛ لن يتغير المحرك الأساسي."
+                        "aria2" -> "سيتم التنزيل التالي عبر aria2 في قائمة مستقلة؛ لن تتغير المحركات الأخرى."
+                        else -> "سيتم التنزيل التالي عبر محرك HyperBH الأساسي."
+                    }
+                    else -> when (selectedDownloadEngine) {
+                        "ytdlp" -> "The next download uses the separate yt-dlp queue. The main engine is unchanged."
+                        "aria2" -> "The next download uses the independent aria2 queue. The other engines remain unchanged."
+                        else -> "The next download uses the original HyperBH engine."
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -389,7 +542,7 @@ fun DownloadsScreen(
         }
 
         // Download List
-        if (filteredDownloads.isEmpty()) {
+        if (filteredDownloads.isEmpty() && ytDlpDownloads.isEmpty() && aria2Downloads.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -426,6 +579,40 @@ fun DownloadsScreen(
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (aria2Downloads.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "aria2 engine",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    items(aria2Downloads, key = { "aria2-${it.id}" }) { ariaItem ->
+                        Aria2DownloadItemCard(
+                            item = ariaItem,
+                            onDelete = { aria2ItemPendingDelete = ariaItem }
+                        )
+                    }
+                }
+
+                if (ytDlpDownloads.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "yt-dlp engine",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    items(ytDlpDownloads, key = { "yt-dlp-${it.id}" }) { ytItem ->
+                        YtDlpDownloadItemCard(
+                            item = ytItem,
+                            onDelete = { ytDlpItemPendingDelete = ytItem }
+                        )
+                    }
+                }
+
                 items(filteredDownloads, key = { it.id }) { item ->
                     PdmDownloadItemCard(
                         item = item,
@@ -437,6 +624,140 @@ fun DownloadsScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Aria2DownloadItemCard(item: Aria2DownloadUi, onDelete: () -> Unit) {
+    val terminal = item.status in setOf("Completed", "Failed", "Cancelled")
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("aria2", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.status, style = MaterialTheme.typography.labelMedium)
+                    if (terminal) {
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove aria2 download")
+                        }
+                    } else {
+                        if (item.gid.isNotBlank()) {
+                            IconButton(onClick = { Aria2EngineManager.togglePauseResume(item.id) }) {
+                                Icon(
+                                    imageVector = if (item.status == "Paused") Icons.Default.PlayArrow else Icons.Default.Pause,
+                                    contentDescription = if (item.status == "Paused") "Resume aria2" else "Pause aria2"
+                                )
+                            }
+                        }
+                        IconButton(onClick = { Aria2EngineManager.cancel(item.id) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Stop aria2")
+                        }
+                    }
+                }
+            }
+            Text(item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (item.totalBytes > 0L) {
+                LinearProgressIndicator(
+                    progress = { item.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "${(item.progress * 100).toInt()}% • ${formatBytes(item.downloadedBytes)} / ${formatBytes(item.totalBytes)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (item.status == "Downloading") {
+                Text(formatSpeed(item.speedBytesPerSecond), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            item.errorMessage?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3)
+            }
+        }
+    }
+}
+
+@Composable
+private fun YtDlpDownloadItemCard(item: YtDlpDownloadUi, onDelete: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("yt-dlp", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.status, style = MaterialTheme.typography.labelMedium)
+                    if (item.status in setOf("Completed", "Failed", "Cancelled")) {
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove yt-dlp download")
+                        }
+                    }
+                    if (item.status !in setOf("Completed", "Failed", "Cancelled", "Stopping")) {
+                        IconButton(onClick = {
+                            if (item.status == "Paused") YtDlpEngineManager.resume(item.id)
+                            else YtDlpEngineManager.pause(item.id)
+                        }) {
+                            Icon(
+                                imageVector = if (item.status == "Paused") Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (item.status == "Paused") "Resume yt-dlp" else "Pause yt-dlp"
+                            )
+                        }
+                        IconButton(onClick = { YtDlpEngineManager.cancel(item.id) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Stop yt-dlp")
+                        }
+                    }
+                }
+            }
+            Text(
+                item.url,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (item.status == "Downloading" || item.status == "Completed") {
+                LinearProgressIndicator(
+                    progress = { item.progress / 100f },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    "${item.progress.toInt()}%${if (item.speedBytesPerSecond > 0L) " • ${"%.2f".format(item.speedBytesPerSecond / 1_048_576.0)} MB/s" else " • Speed calculating"} • ETA ${item.etaSeconds ?: 0}s" + (if (item.totalFragments > 0) " • Fragment ${item.currentFragmentIndex}/${item.totalFragments} • Up to ${item.fragmentConcurrency} concurrent" else " • No HLS/DASH fragments reported"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            item.errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                "Saved to: ${item.outputDirectory}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "Separate yt-dlp queue • pause takes effect at the next transfer checkpoint.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -589,20 +910,20 @@ private fun PdmDownloadItemCard(
 
                 // Right Circular Progress Ring Action Button (PDM signature)
                 if (item.status == "Completed") {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable(onClick = onOpenFile)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.OpenInNew,
-                                contentDescription = "Open File",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(42.dp).clickable(onClick = onOpenFile)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open File",
+                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove download",
+                                tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 } else {
@@ -612,6 +933,16 @@ private fun PdmDownloadItemCard(
                         isFailed = item.status == "Failed",
                         onClick = if (item.status == "Failed") onRetry else onTogglePauseResume
                     )
+                }
+            }
+
+            if (item.status in setOf("Failed", "Cancelled", "Canceled")) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(localize("Remove from list"))
+                    }
                 }
             }
 

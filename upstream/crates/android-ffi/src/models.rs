@@ -147,7 +147,7 @@ pub struct SettingsDto {
 }
 
 fn default_download_dir() -> String {
-    "/storage/emulated/0/Download/HyperStream".to_string()
+    "/storage/emulated/0/Download/HyperBH".to_string()
 }
 
 fn default_true() -> bool {
